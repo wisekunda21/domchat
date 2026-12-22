@@ -9,25 +9,62 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
 <style>
-:root{color-scheme:dark;--bg:#101a33;--card:#1b2950;--ink:#f3f6ff;--dim:#9fb0d8;--me:#ffc247}
+:root{color-scheme:light;--bg:#fff;--ink:#101418;--dim:#667380;--line:#e6e9ee;--soft:#f1f3f6;--blue:#1670e8}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#000;--ink:#eef1f4;--dim:#8b96a2;--line:#24292f;--soft:#16191e;--blue:#3d93ff}
 *{box-sizing:border-box;margin:0}
-html,body{height:100%;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,system-ui,sans-serif}
-#app{height:100%;max-width:640px;margin:auto;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 14px env(safe-area-inset-bottom)}
-header,form,.row{display:flex;gap:8px;align-items:center;padding:10px 0}
-h1{font-size:26px;flex:1}
-.stack{flex-direction:column;align-items:stretch;margin-top:8vh}
-input,button{font:inherit;border:0;border-radius:12px;padding:12px 14px}
-input{background:var(--card);color:var(--ink);flex:1;min-width:0}
-button{background:var(--me);color:#101a33;font-weight:700}
-button.plain{background:var(--card);color:var(--ink)}
-#list{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:6px;padding:6px 0}
-.row{background:var(--card);border-radius:14px;padding:8px 12px}
-.row b{flex:1}
-.msg{max-width:82%;padding:9px 13px;border-radius:16px;background:var(--card);align-self:flex-start;white-space:pre-wrap;overflow-wrap:anywhere}
-.msg.me{background:var(--me);color:#101a33;align-self:flex-end}
+html,body{height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,system-ui,sans-serif}
+#app{height:100%;max-width:600px;margin:auto;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header,form,nav{display:flex;gap:8px;align-items:center;padding:10px 14px}
+header{border-bottom:1px solid var(--line)}
+h1{font-size:22px;font-weight:800;letter-spacing:-.5px;flex:1;min-width:0;overflow-wrap:anywhere}
+.stack{flex-direction:column;align-items:stretch;margin:auto;width:100%;max-width:400px}
+.stack h1{flex:none;font-size:38px;text-align:center;margin-bottom:18px}
+input,button{font:inherit;border:0;border-radius:99px;padding:10px 16px}
+input{background:var(--soft);color:var(--ink);flex:1;min-width:0}
+button{background:var(--blue);color:#fff;font-weight:700;cursor:pointer}
+button:focus-visible{outline:3px solid var(--ink)}
+button.plain,nav button,button.like{background:transparent;color:var(--ink)}
+#list{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+nav{border-top:1px solid var(--line);padding:6px}
+nav button{flex:1;color:var(--dim)}
+nav button.on{color:var(--ink);background:var(--soft)}
+.row,.post{display:flex;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.row{align-items:center;position:relative}
+.row b{flex:1;min-width:0;overflow-wrap:anywhere}
+.row button.open{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;opacity:0}
+.row button.open:focus-visible{opacity:.2}
+.av,.row:before{content:attr(data-i);flex:none;width:46px;height:46px;border-radius:50%;background:var(--soft);border:3px solid transparent;background:linear-gradient(var(--soft),var(--soft)) padding-box,linear-gradient(45deg,#ffb02e,#f0306c,#7b3ff2) border-box;display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--ink)}
+.strip{display:flex;gap:14px;overflow-x:auto;padding:12px 14px;border-bottom:1px solid var(--line)}
+.strip button{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;color:var(--ink);padding:0;font-weight:400;font-size:13px}
+.strip .av{width:62px;height:62px;font-size:22px}
+.post>div:last-child{flex:1;min-width:0}
+.post p{white-space:pre-wrap;overflow-wrap:anywhere;margin:2px 0 6px}
+button.like{color:var(--dim);padding:4px 0}
+button.like[aria-pressed="true"]{color:#f0306c}
+.chat #list{display:flex;flex-direction:column;gap:6px;padding:12px 14px}
+.msg{max-width:80%;align-self:flex-start;white-space:pre-wrap;overflow-wrap:anywhere;padding:9px 14px;border-radius:20px;background:var(--soft)}
+.msg.me{align-self:flex-end;background:var(--blue);color:#fff}
 .msg.wait{opacity:.55}
-.dim,#note{color:var(--dim)}
-#note{min-height:1.4em;padding:4px 0}
+.dim,.dim2,#note{color:var(--dim)}
+.dim{padding:24px;text-align:center}
+#note{min-height:1.2em;text-align:center;font-size:14px}
+h1{background:linear-gradient(90deg,#ff8a00,#f0306c,#7b3ff2);-webkit-background-clip:text;background-clip:text;color:transparent}
+body{background:linear-gradient(160deg,rgba(123,63,242,.16),transparent 45%,rgba(240,48,108,.14)),var(--bg)}
+header form button,form button{background:linear-gradient(90deg,#f0306c,#7b3ff2)}
+.post{margin:10px 12px;border:0;border-radius:22px;background:var(--soft);box-shadow:0 4px 18px rgba(123,63,242,.14)}
+.post p{font-size:18px}
+button.like{margin-right:18px}
+.comments p{font-size:15px;margin:4px 0}
+.comments form{padding:4px 0}
+.comments input{background:var(--bg)}
+nav button.on{color:#fff;background:linear-gradient(90deg,#f0306c,#7b3ff2)}
+.board{display:grid;grid-template-columns:repeat(3,92px);gap:10px;justify-content:center;margin:24px 0}
+.board button{height:92px;border-radius:22px;font-size:46px;background:var(--soft);color:#f0306c}
+.board button.O{color:#7b3ff2}
+.center{text-align:center}
+.post img,.post video{display:block;width:100%;max-height:70vh;object-fit:contain;border-radius:16px;background:#000;margin:6px 0}
+#groups{max-height:35%;overflow-y:auto}
+label.pick{cursor:pointer;font-size:24px}
 </style>
 </head>
 <body>
@@ -39,7 +76,8 @@ const app = document.getElementById("app");
 const $ = (id) => document.getElementById(id);
 let db, me, chat = null, screen = "";
 
-function show(name, html) { screen = name; app.innerHTML = html + '<p id="note" role="status"></p>'; }
+function hue(name) { let n = 0; for (const c of name) n = (n * 31 + c.charCodeAt(0)) % 360; return n; }
+function show(name, html) { app.className = name; screen = name; app.innerHTML = html + '<p id="note" role="status"></p>'; }
 function note(text) { if ($("note")) $("note").textContent = text; }
 function el(tag, cls, text) { const e = document.createElement(tag); e.className = cls; if (text) e.textContent = text; return e; }
 
@@ -81,11 +119,172 @@ async function start() {
   };
 }
 
-function homeScreen() {
+function setTheme(t) { document.documentElement.dataset.theme = t; try { localStorage.setItem("theme", t); } catch {} }
+let saved = null; try { saved = localStorage.getItem("theme"); } catch {}
+setTheme(saved || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+const themeButton = '<button type="button" class="plain" id="theme">Light / Dark</button>';
+function page(name, html) {
   chat = null;
-  show("home", '<header><h1>DomChat</h1><button class="plain" id="out">Log out</button></header>' +
-    '<form id="f"><input id="u" autocapitalize="none" placeholder="Friend\'s username" required><button>Add friend</button></form><div id="list"></div>');
+  show(name, html + '<nav>' + [["home", "🏠 Home"], ["chats", "💬 Chats"], ["games", "🎮 Games"], ["mirror", "🪞 Mirror"], ["me", "🙂 Me"]].map(([k, t]) => '<button type="button" data-tab="' + k + '"' + (k === name ? ' class="on"' : '') + '>' + t + '</button>').join("") + '</nav>');
+  app.querySelectorAll("[data-tab]").forEach((b) => b.onclick = () => ({ home: homeScreen, chats: chatsScreen, games: gamesScreen, mirror: () => { location.href = "mirror.html"; }, me: meScreen })[b.dataset.tab]());
+}
+function homeScreen() {
+  page("home", '<header><h1>DomChat</h1>' + themeButton + '</header><form id="f"><input id="t" placeholder="What is happening?" maxlength="500"><label class="pick" aria-label="Add photo or video">📷<input id="file" type="file" accept="image/*,video/*" hidden></label><button>Post</button></form><div id="list"></div>');
+  $("theme").onclick = () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+  $("f").onsubmit = async (e) => {
+    e.preventDefault();
+    const body = $("t").value.trim(), file = $("file").files[0]; if (!body && !file) return;
+    let media = null;
+    if (file) {
+      note("Uploading…");
+      try { media = await upload(file); } catch (err) { return note(err.message); }
+    }
+    const { error } = await db.from("posts").insert({ body, media });
+    if (error) return note("Not posted: " + error.message);
+    homeScreen();
+  };
+  $("file").onchange = () => note($("file").files[0] ? "Attached: " + $("file").files[0].name : "");
+  loadFeed();
+}
+function seconds(file) {
+  return new Promise((done, fail) => {
+    const v = document.createElement("video"), url = URL.createObjectURL(file);
+    const end = () => URL.revokeObjectURL(url);
+    v.preload = "metadata"; v.muted = true; v.playsInline = true;
+    v.onloadedmetadata = () => { end(); done(v.duration); };
+    v.onerror = () => { end(); fail(new Error("Could not read that video.")); };
+    v.src = url; v.load();
+  });
+}
+// Photos are shrunk before upload to save space and data.
+async function upload(file) {
+  let data = file, type = file.type;
+  if (type.startsWith("image/")) {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.src = url; await img.decode();
+    const s = Math.min(1, 1280 / Math.max(img.width, img.height)), c = document.createElement("canvas");
+    c.width = img.width * s; c.height = img.height * s;
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(url);
+    data = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.8)); type = "image/jpeg";
+  } else if (await seconds(file) > 30.5) throw new Error("Videos can be up to 30 seconds. Trim it and try again.");
+  else if (file.size > 20 * 1024 * 1024) throw new Error("Video is over 20 MB. Trim it and try again.");
+  const ext = { "image/jpeg": "jpg", "video/mp4": "mp4", "video/quicktime": "mov", "video/webm": "webm" }[type];
+  if (!ext) throw new Error("That file type is not supported.");
+  const path = me + "/" + Date.now() + "." + ext;
+  const { error } = await db.storage.from("media").upload(path, data, { contentType: type });
+  if (error) throw error;
+  return path;
+}
+async function loadFeed() {
+  const [posts, friends] = await Promise.all([
+    db.from("posts").select("id, author, body, media, created_at, profiles!posts_author_fkey(username), likes(user_id), comments(id, body, profiles!comments_author_fkey(username))").order("id", { ascending: false }).limit(30),
+    db.from("friendships").select("*, a:profiles!friendships_requester_fkey(username), b:profiles!friendships_addressee_fkey(username)")
+  ]);
+  if (screen !== "home") return;
+  if (posts.error) return note(posts.error.message);
+  const paths = posts.data.map((x) => x.media).filter(Boolean);
+  const signed = paths.length ? (await db.storage.from("media").createSignedUrls(paths, 3600)).data || [] : [];
+  if (screen !== "home") return;
+  const list = $("list"); list.textContent = "";
+  const strip = el("div", "strip");
+  for (const f of friends.data || []) {
+    if (!f.accepted) continue;
+    const mine = f.requester === me, id = mine ? f.addressee : f.requester, name = (mine ? f.b : f.a).username;
+    const b = el("button", ""); b.append(el("span", "av", name[0].toUpperCase()), el("span", "", name));
+    b.onclick = () => chatScreen(id, name); strip.append(b);
+  }
+  if (strip.children.length) list.append(strip);
+  if (!posts.data.length) list.append(el("p", "dim", "No posts yet. Write the first one."));
+  for (const post of posts.data) {
+    const name = post.profiles.username, card = el("article", "post"), main = el("div", "");
+    let liked = post.likes.some((l) => l.user_id === me), count = post.likes.length;
+    const like = el("button", "like");
+    const paint = () => { like.textContent = (liked ? "♥ " : "♡ ") + count; like.setAttribute("aria-pressed", liked); like.setAttribute("aria-label", "Like, " + count); };
+    like.onclick = async () => {
+      like.disabled = true;
+      const row = { post_id: post.id, user_id: me };
+      const { error } = liked ? await db.from("likes").delete().match(row) : await db.from("likes").insert(row);
+      if (error) note(error.message); else { liked = !liked; count += liked ? 1 : -1; paint(); }
+      like.disabled = false;
+    };
+    paint();
+    const box = el("div", "comments"), talk = el("button", "like", "💬 " + post.comments.length);
+    box.hidden = true;
+    talk.onclick = () => { box.hidden = !box.hidden; };
+    for (const c of post.comments.sort((a, b) => a.id - b.id)) { const line = el("p", ""); line.append(el("b", "", c.profiles.username + " "), c.body); box.append(line); }
+    const form = el("form", ""), input = el("input", "");
+    input.placeholder = "Add a comment"; input.maxLength = 300; input.required = true;
+    form.append(input, el("button", "", "Send")); box.append(form);
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const body = input.value.trim(); if (!body) return;
+      const { error } = await db.from("comments").insert({ post_id: post.id, body });
+      if (error) return note("Not sent: " + error.message);
+      const line = el("p", ""); line.append(el("b", "", "You "), body); box.insertBefore(line, form);
+      input.value = ""; talk.textContent = "💬 " + box.querySelectorAll("p").length;
+    };
+    let pic = "";
+    const link = signed.find((x) => x.path === post.media);
+    if (link) {
+      const video = !post.media.endsWith(".jpg");
+      pic = document.createElement(video ? "video" : "img");
+      if (video) { pic.controls = true; pic.playsInline = true; pic.preload = "metadata"; } else { pic.loading = "lazy"; pic.alt = "Photo by " + name; }
+      pic.src = link.signedUrl + (video ? "#t=0.1" : "");
+    }
+    main.append(el("b", "", name), el("span", "dim2", "  " + new Date(post.created_at).toLocaleDateString()), el("p", "", post.body), pic, like, talk, box);
+    card.append(el("span", "av", name[0].toUpperCase()), main); list.append(card);
+  }
+}
+function meScreen() {
+  page("me", '<header><h1>Me</h1></header><div id="list"><p class="dim" id="who"></p><p style="text-align:center"><button type="button" id="out">Log out</button></p></div>');
+  db.from("profiles").select("username").eq("id", me).single().then(({ data }) => { if (data && screen === "me") $("who").textContent = "@" + data.username; });
   $("out").onclick = () => db.auth.signOut();
+}
+let rival = null;
+async function gamesScreen() {
+  page("games", '<header><h1>Games</h1></header><div id="list"><p class="dim">Tic-tac-toe: pick a friend.</p></div>');
+  const { data, error } = await db.from("friendships").select("*, a:profiles!friendships_requester_fkey(username), b:profiles!friendships_addressee_fkey(username)").eq("accepted", true);
+  if (screen !== "games") return;
+  if (error) return note(error.message);
+  for (const f of data) {
+    const mine = f.requester === me, id = mine ? f.addressee : f.requester, name = (mine ? f.b : f.a).username;
+    const row = el("div", "row"), b = el("button", "", "Play");
+    row.dataset.i = name[0].toUpperCase(); b.onclick = () => gameScreen(id, name);
+    row.append(el("b", "", name), b); $("list").append(row);
+  }
+}
+function gameScreen(id, name) {
+  rival = id; chat = null;
+  show("game", '<header><button class="plain" id="back">Back</button><h1></h1></header><div class="board" id="board"></div><p class="center" id="turn"></p><p class="center"><button id="new">New game</button></p>');
+  app.querySelector("h1").textContent = "You vs " + name;
+  $("back").onclick = gamesScreen;
+  $("new").onclick = async () => { const { error } = await db.rpc("new_game", { friend: id }); if (error) note(error.message); loadGame(); };
+  loadGame();
+}
+async function loadGame() {
+  const id = rival;
+  const { data: g, error } = await db.from("games").select("*").or(`and(x.eq.${me},o.eq.${id}),and(x.eq.${id},o.eq.${me})`).maybeSingle();
+  if (screen !== "game" || rival !== id) return;
+  if (error) return note(error.message);
+  const board = g ? g.board : "---------";
+  const win = /^(?:(?:...){0,2}([XO])\1\1|.{0,2}([XO])..\2..\2|([XO])...\3...\3|..([XO]).\4.\4)/.test(board);
+  const over = win || !board.includes("-");
+  $("board").textContent = "";
+  [...board].forEach((c, i) => {
+    const b = el("button", c, c === "-" ? "" : c);
+    b.setAttribute("aria-label", "Square " + (i + 1) + " " + (c === "-" ? "empty" : c));
+    b.disabled = !g || over || c !== "-" || g.turn !== me;
+    b.onclick = async () => { b.disabled = true; const { error } = await db.rpc("play", { friend: id, cell: i + 1 }); if (error) note(error.message); loadGame(); };
+    $("board").append(b);
+  });
+  $("turn").textContent = !g ? "Tap New game to start." : win ? (g.turn === me ? "You lost." : "You won! 🎉") : over ? "Draw." : g.turn === me ? "Your turn" : "Waiting for your friend";
+  $("new").hidden = !!g && !over;
+}
+function chatsScreen() {
+  page("chats", '<header><h1>Chats</h1></header><form id="f"><input id="u" autocapitalize="none" placeholder="Friend\'s username" required><button>Add friend</button></form><p class="center"><button type="button" id="group">👥 New group</button></p><div id="groups"></div><div id="list"></div>');
+  $("group").onclick = newGroup;
+  loadGroups();
   $("f").onsubmit = async (e) => {
     e.preventDefault();
     const { data } = await db.from("profiles").select("id").eq("username", $("u").value.trim().toLowerCase()).maybeSingle();
@@ -99,16 +298,17 @@ function homeScreen() {
 
 async function loadFriends() {
   const { data, error } = await db.from("friendships").select("*, a:profiles!friendships_requester_fkey(username), b:profiles!friendships_addressee_fkey(username)");
-  if (screen !== "home") return;
+  if (screen !== "chats") return;
   if (error) return note(error.message);
   const list = $("list"); list.textContent = "";
   if (!data.length) list.append(el("p", "dim", "No friends yet. Ask someone to sign up, then add their username."));
   for (const f of data) {
     const mine = f.requester === me, id = mine ? f.addressee : f.requester, name = (mine ? f.b : f.a).username;
     const row = el("div", "row");
+    row.dataset.i = name[0].toUpperCase(); row.style.setProperty("--h", hue(name));
     row.append(el("b", "", name));
-    const button = (label, fn) => { const b = el("button", "", label); b.onclick = fn; row.append(b); };
-    if (f.accepted) button("Chat", () => chatScreen(id, name));
+    const button = (label, fn) => { const b = el("button", "", label); b.onclick = fn; row.append(b); return b; };
+    if (f.accepted) { const b = button("", () => chatScreen(id, name)); b.className = "open"; b.setAttribute("aria-label", "Chat with " + name); }
     else if (mine) row.append(el("span", "dim", "Waiting"));
     else button("Accept", async () => { await db.from("friendships").update({ accepted: true }).match({ requester: id, addressee: me }); loadFriends(); });
     list.append(row);
@@ -117,9 +317,10 @@ async function loadFriends() {
 
 function chatScreen(id, name) {
   chat = id;
+  app.style.setProperty("--h", hue(name));
   show("chat", '<header><button class="plain" id="back">Back</button><h1></h1></header><div id="list"></div><form id="f"><input id="t" placeholder="Message" maxlength="2000" autocomplete="off"><button>Send</button></form>');
   app.querySelector("h1").textContent = name;
-  $("back").onclick = homeScreen;
+  $("back").onclick = chatsScreen;
   $("f").onsubmit = async (e) => {
     e.preventDefault();
     const body = $("t").value.trim(); if (!body) return;
@@ -152,7 +353,59 @@ async function loadMessages() {
   data.reverse().forEach(addMessage);
 }
 
-function refresh() { if (screen === "chat") loadMessages(); else if (screen === "home") loadFriends(); }
+async function loadGroups() {
+  const { data } = await db.from("groups").select("*").order("id", { ascending: false });
+  if (screen !== "chats") return;
+  $("groups").textContent = "";
+  for (const g of data || []) {
+    const row = el("div", "row"), b = el("button", "", "Open");
+    row.dataset.i = "👥"; b.onclick = () => groupScreen(g);
+    row.append(el("b", "", g.name), b); $("groups").append(row);
+  }
+}
+async function newGroup() {
+  show("newgroup", '<header><button class="plain" id="back">Back</button><h1>New group</h1></header><form id="f"><input id="n" placeholder="Group name" maxlength="40" required><button>Create</button></form><div id="list"></div>');
+  $("back").onclick = chatsScreen;
+  const { data } = await db.from("friendships").select("*, a:profiles!friendships_requester_fkey(username), b:profiles!friendships_addressee_fkey(username)").eq("accepted", true);
+  if (screen !== "newgroup") return;
+  for (const f of data || []) {
+    const mine = f.requester === me, row = el("label", "row"), tick = document.createElement("input");
+    row.dataset.i = (mine ? f.b : f.a).username[0].toUpperCase();
+    tick.type = "checkbox"; tick.value = mine ? f.addressee : f.requester; tick.style.flex = "none";
+    row.append(el("b", "", (mine ? f.b : f.a).username), tick); $("list").append(row);
+  }
+  $("f").onsubmit = async (e) => {
+    e.preventDefault();
+    const friends = [...app.querySelectorAll("#list input:checked")].map((x) => x.value);
+    const { error } = await db.rpc("create_group", { title: $("n").value.trim(), friends });
+    if (error) note(error.message); else chatsScreen();
+  };
+}
+let room = null;
+function groupScreen(g) {
+  room = g.id; chat = null;
+  show("group", '<header><button class="plain" id="back">Back</button><h1></h1><button class="plain" id="leave">Leave</button></header><div id="list"></div><form id="f"><input id="t" placeholder="Message" maxlength="2000" autocomplete="off" required><button>Send</button></form>');
+  app.className = "chat";
+  app.querySelector("h1").textContent = g.name;
+  $("back").onclick = chatsScreen;
+  $("leave").onclick = async () => { await db.from("group_members").delete().match({ group_id: g.id, user_id: me }); chatsScreen(); };
+  $("f").onsubmit = async (e) => {
+    e.preventDefault();
+    const body = $("t").value.trim(); if (!body) return;
+    const { error } = await db.from("group_messages").insert({ group_id: g.id, body });
+    if (error) return note("Not sent: " + error.message);
+    $("t").value = ""; loadGroup();
+  };
+  loadGroup();
+}
+async function loadGroup() {
+  const id = room;
+  const { data, error } = await db.from("group_messages").select("*, profiles!group_messages_sender_fkey(username)").eq("group_id", id).order("id", { ascending: false }).limit(50);
+  if (screen !== "group" || room !== id) return;
+  if (error) return note(error.message);
+  data.reverse().forEach((m) => addMessage({ ...m, body: m.sender === me ? m.body : m.profiles.username + ": " + m.body }));
+}
+function refresh() { if (screen === "group") return loadGroup(); if (screen === "game") return loadGame(); if (screen === "chat") loadMessages(); else if (screen === "chats") loadFriends(); else if (screen === "home" && !$("t").value && !$("file").files[0] && ![...app.querySelectorAll("video")].some((v) => !v.paused)) loadFeed(); }
 
 function listen() {
   db.channel("live")
@@ -160,7 +413,9 @@ function listen() {
       // My own messages are already on screen.
       if (screen === "chat" && m.sender === chat && m.recipient === me) addMessage(m);
     })
-    .on("postgres_changes", { event: "*", schema: "public", table: "friendships" }, () => { if (screen === "home") loadFriends(); })
+    .on("postgres_changes", { event: "*", schema: "public", table: "friendships" }, () => { if (screen === "chats") loadFriends(); })
+    .on("postgres_changes", { event: "*", schema: "public", table: "games" }, () => { if (screen === "game") loadGame(); })
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "group_messages" }, () => { if (screen === "group") loadGroup(); })
     .subscribe((s) => { if (s === "SUBSCRIBED") refresh(); });
 }
 
