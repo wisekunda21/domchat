@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101a33">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>DomChat</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+:root{color-scheme:dark;--bg:#101a33;--card:#1b2950;--ink:#f3f6ff;--dim:#9fb0d8;--me:#ffc247}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,system-ui,sans-serif}
+#app{height:100%;max-width:640px;margin:auto;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 14px env(safe-area-inset-bottom)}
+header,form,.row{display:flex;gap:8px;align-items:center;padding:10px 0}
+h1{font-size:26px;flex:1}
+.stack{flex-direction:column;align-items:stretch;margin-top:8vh}
+input,button{font:inherit;border:0;border-radius:12px;padding:12px 14px}
+input{background:var(--card);color:var(--ink);flex:1;min-width:0}
+button{background:var(--me);color:#101a33;font-weight:700}
+button.plain{background:var(--card);color:var(--ink)}
+#list{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:6px;padding:6px 0}
+.row{background:var(--card);border-radius:14px;padding:8px 12px}
+.row b{flex:1}
+.msg{max-width:82%;padding:9px 13px;border-radius:16px;background:var(--card);align-self:flex-start;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.me{background:var(--me);color:#101a33;align-self:flex-end}
+.msg.wait{opacity:.55}
+.dim,#note{color:var(--dim)}
+#note{min-height:1.4em;padding:4px 0}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+const app = document.getElementById("app");
+const $ = (id) => document.getElementById(id);
+let db, me, chat = null, screen = "";
+
+function show(name, html) { screen = name; app.innerHTML = html + '<p id="note" role="status"></p>'; }
+function note(text) { if ($("note")) $("note").textContent = text; }
+function el(tag, cls, text) { const e = document.createElement(tag); e.className = cls; if (text) e.textContent = text; return e; }
+
+function authScreen() {
+  show("auth", '<form class="stack" id="f"><h1>DomChat</h1>' +
+    '<input id="email" type="email" placeholder="Email" autocomplete="email" required>' +
+    '<input id="pass" type="password" placeholder="Password (6 or more)" autocomplete="current-password" minlength="6" required>' +
+    '<button>Log in</button><button type="button" class="plain" id="up">Create account</button>' +
+    '<button type="button" class="plain" id="forgot">Forgot password</button></form>');
+  const creds = () => ({ email: $("email").value.trim(), password: $("pass").value });
+  const home = location.origin + location.pathname;
+  $("f").onsubmit = async (e) => { e.preventDefault(); const { error } = await db.auth.signInWithPassword(creds()); if (error) note(error.message); };
+  $("up").onclick = async () => {
+    if (!$("f").reportValidity()) return;
+    const { data, error } = await db.auth.signUp({ ...creds(), options: { emailRedirectTo: home } });
+    if (error) note(error.message); else if (!data.session) note("Check your email and tap the link, then log in.");
+  };
+  $("forgot").onclick = async () => {
+    if (!$("email").value) return note("Type your email first.");
+    const { error } = await db.auth.resetPasswordForEmail($("email").value.trim(), { redirectTo: home });
+    note(error ? error.message : "Check your email for the reset link.");
+  };
+}
+
+function newPasswordScreen() {
+  show("reset", '<form class="stack" id="f"><h1>New password</h1><input id="pass" type="password" minlength="6" autocomplete="new-password" required><button>Save password</button></form>');
+  $("f").onsubmit = async (e) => { e.preventDefault(); const { error } = await db.auth.updateUser({ password: $("pass").value }); if (error) note(error.message); else start(); };
+}
+
+async function start() {
+  const { data, error } = await db.from("profiles").select("*").eq("id", me).maybeSingle();
+  if (error) { show("error", "<h1>DomChat</h1>"); return note("Could not load: " + error.message); }
+  if (data) return homeScreen();
+  show("name", '<form class="stack" id="f"><h1>Pick a username</h1><input id="u" autocapitalize="none" pattern="[a-z0-9_]{3,20}" placeholder="small letters, numbers, _" required><button>Save username</button></form>');
+  $("f").onsubmit = async (e) => {
+    e.preventDefault();
+    const { error } = await db.from("profiles").insert({ id: me, username: $("u").value });
+    if (error) note(error.code === "23505" ? "That username is taken." : error.message); else homeScreen();
+  };
+}
+
+function homeScreen() {
+  chat = null;
+  show("home", '<header><h1>DomChat</h1><button class="plain" id="out">Log out</button></header>' +
+    '<form id="f"><input id="u" autocapitalize="none" placeholder="Friend\'s username" required><button>Add friend</button></form><div id="list"></div>');
+  $("out").onclick = () => db.auth.signOut();
+  $("f").onsubmit = async (e) => {
+    e.preventDefault();
+    const { data } = await db.from("profiles").select("id").eq("username", $("u").value.trim().toLowerCase()).maybeSingle();
+    if (!data || data.id === me) return note("No one else has that username.");
+    const { error } = await db.from("friendships").insert({ requester: me, addressee: data.id });
+    if (error) return note(error.code === "23505" ? "You already have a request or friendship with them." : error.message);
+    $("u").value = ""; note("Request sent."); loadFriends();
+  };
+  loadFriends();
+}
+
+async function loadFriends() {
+  const { data, error } = await db.from("friendships").select("*, a:profiles!friendships_requester_fkey(username), b:profiles!friendships_addressee_fkey(username)");
+  if (screen !== "home") return;
+  if (error) return note(error.message);
+  const list = $("list"); list.textContent = "";
+  if (!data.length) list.append(el("p", "dim", "No friends yet. Ask someone to sign up, then add their username."));
+  for (const f of data) {
+    const mine = f.requester === me, id = mine ? f.addressee : f.requester, name = (mine ? f.b : f.a).username;
+    const row = el("div", "row");
+    row.append(el("b", "", name));
+    const button = (label, fn) => { const b = el("button", "", label); b.onclick = fn; row.append(b); };
+    if (f.accepted) button("Chat", () => chatScreen(id, name));
+    else if (mine) row.append(el("span", "dim", "Waiting"));
+    else button("Accept", async () => { await db.from("friendships").update({ accepted: true }).match({ requester: id, addressee: me }); loadFriends(); });
+    list.append(row);
+  }
+}
+
+function chatScreen(id, name) {
+  chat = id;
+  show("chat", '<header><button class="plain" id="back">Back</button><h1></h1></header><div id="list"></div><form id="f"><input id="t" placeholder="Message" maxlength="2000" autocomplete="off"><button>Send</button></form>');
+  app.querySelector("h1").textContent = name;
+  $("back").onclick = homeScreen;
+  $("f").onsubmit = async (e) => {
+    e.preventDefault();
+    const body = $("t").value.trim(); if (!body) return;
+    $("t").value = ""; $("t").focus();
+    const bubble = addMessage({ sender: me, body }); bubble.classList.add("wait");
+    const { data, error } = await db.from("messages").insert({ sender: me, recipient: id, body }).select().single();
+    if (error) { bubble.remove(); if (chat === id) { $("t").value = body; note("Not sent: " + error.message); } return; }
+    bubble.classList.remove("wait");
+    if (bubble.isConnected) { const twin = $("m" + data.id); if (twin) bubble.remove(); else bubble.id = "m" + data.id; }
+  };
+  loadMessages();
+}
+
+function addMessage(m) {
+  const old = m.id && $("m" + m.id); if (old) return old;
+  const b = el("div", "msg" + (m.sender === me ? " me" : ""), m.body);
+  if (m.id) b.id = "m" + m.id;
+  $("list").append(b); $("list").scrollTop = $("list").scrollHeight;
+  return b;
+}
+
+// Only the latest 50, so old phones stay quick.
+async function loadMessages() {
+  const id = chat;
+  const { data, error } = await db.from("messages").select("*")
+    .or(`and(sender.eq.${me},recipient.eq.${id}),and(sender.eq.${id},recipient.eq.${me})`)
+    .order("id", { ascending: false }).limit(50);
+  if (chat !== id) return;
+  if (error) return note(error.message);
+  data.reverse().forEach(addMessage);
+}
+
+function refresh() { if (screen === "chat") loadMessages(); else if (screen === "home") loadFriends(); }
+
+function listen() {
+  db.channel("live")
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, ({ new: m }) => {
+      // My own messages are already on screen.
+      if (screen === "chat" && m.sender === chat && m.recipient === me) addMessage(m);
+    })
+    .on("postgres_changes", { event: "*", schema: "public", table: "friendships" }, () => { if (screen === "home") loadFriends(); })
+    .subscribe((s) => { if (s === "SUBSCRIBED") refresh(); });
+}
+
+if (!window.supabase || SUPABASE_URL.startsWith("PASTE")) {
+  show("error", "<h1>DomChat</h1>");
+  note(window.supabase ? "Open config.js and paste your Supabase values." : "No internet. Refresh to try again.");
+} else {
+  db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  db.auth.onAuthStateChange((event, session) => setTimeout(() => {
+    const id = session ? session.user.id : null;
+    if (event === "PASSWORD_RECOVERY") { me = id; return newPasswordScreen(); }
+    if (!id) { me = null; chat = null; db.removeAllChannels(); return authScreen(); }
+    if (id !== me) { me = id; listen(); start(); }
+  }, 0));
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && me) refresh(); });
+}
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
