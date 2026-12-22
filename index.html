@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#101a33">
+<meta name="theme-color" content="#161a22">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>DomChat</title>
 <link rel="manifest" href="manifest.json">
@@ -67,18 +67,21 @@ nav button.on{color:#fff;background:linear-gradient(90deg,#f0306c,#7b3ff2)}
 label.pick{cursor:pointer;font-size:24px}
 nav button{min-width:0;padding:6px 2px;font-size:13px}
 </style>
+<link rel="stylesheet" href="theme.css">
 </head>
 <body>
 <main id="app"></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
+<script src="stickers/list.js"></script>
+<script src="more.js"></script>
 <script>
 const app = document.getElementById("app");
 const $ = (id) => document.getElementById(id);
 let db, me, chat = null, screen = "";
 
 function hue(name) { let n = 0; for (const c of name) n = (n * 31 + c.charCodeAt(0)) % 360; return n; }
-function show(name, html) { app.className = name; screen = name; app.innerHTML = html + '<p id="note" role="status"></p>'; }
+function show(name, html) { app.className = name; screen = name; track(name); app.innerHTML = html + '<p id="note" role="status"></p>'; }
 function note(text) { if ($("note")) $("note").textContent = text; }
 function el(tag, cls, text) { const e = document.createElement(tag); e.className = cls; if (text) e.textContent = text; return e; }
 
@@ -122,26 +125,27 @@ async function start() {
 
 function setTheme(t) { document.documentElement.dataset.theme = t; try { localStorage.setItem("theme", t); } catch {} }
 let saved = null; try { saved = localStorage.getItem("theme"); } catch {}
-setTheme(saved || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+setTheme(saved || "dark");
 const themeButton = '<button type="button" class="plain" id="theme">Light / Dark</button>';
 function page(name, html) {
   chat = null;
-  show(name, html + '<nav>' + [["home", "🏠 Home"], ["chats", "💬 Chats"], ["games", "🎮 Games"], ["mirror", "🪞 Mirror"], ["me", "🙂 Me"]].map(([k, t]) => '<button type="button" data-tab="' + k + '"' + (k === name ? ' class="on"' : '') + '>' + t + '</button>').join("") + '</nav>');
+  show(name, html + '<nav>' + [["home", '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg>Home'], ["chats", '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-12 7l-5 2 2-5a8 8 0 1 1 15-4z"/></svg>Chats'], ["games", '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 10v5M4.500 12.500h5M16 11h.01M18 14h.01"/></svg>Games'], ["mirror", '<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="9" rx="6" ry="7"/><path d="M12 16v5M8 21h8"/></svg>Mirror'], ["me", '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/></svg>Me']].map(([k, t]) => '<button type="button" data-tab="' + k + '"' + (k === name ? ' class="on"' : '') + '>' + t + '</button>').join("") + '</nav>');
   app.querySelectorAll("[data-tab]").forEach((b) => b.onclick = () => ({ home: homeScreen, chats: chatsScreen, games: gamesScreen, mirror: () => { location.href = "mirror.html"; }, me: meScreen })[b.dataset.tab]());
 }
 function homeScreen() {
-  page("home", '<header><h1>DomChat</h1>' + themeButton + '</header><form id="f"><input id="t" placeholder="What is happening?" maxlength="500"><label class="pick" aria-label="Add photo or video">📷<input id="file" type="file" accept="image/*,video/*" hidden></label><button>Post</button></form><div id="list"></div>');
+  page("home", '<header><h1>DomChat</h1>' + themeButton + '</header><form id="f"><input id="t" placeholder="What is happening?" maxlength="500"><label class="pick" aria-label="Add photo or video"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.500"/></svg><input id="file" type="file" accept="image/*,video/*" hidden></label><button>Post</button></form><div id="list"></div>');
   $("theme").onclick = () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
   $("f").onsubmit = async (e) => {
     e.preventDefault();
-    const body = $("t").value.trim(), file = $("file").files[0]; if (!body && !file) return;
+    const body = $("t").value.trim(), file = $("file").files[0], send = e.target.querySelector("button"); if ((!body && !file) || send.disabled) return;
+    send.disabled = true;
     let media = null;
     if (file) {
       note("Uploading…");
-      try { media = await upload(file); } catch (err) { return note(err.message); }
+      try { media = await upload(file); } catch (err) { send.disabled = false; return note(err.message); }
     }
     const { error } = await db.from("posts").insert({ body, media });
-    if (error) return note("Not posted: " + error.message);
+    if (error) { send.disabled = false; return note("Not posted: " + error.message); }
     homeScreen();
   };
   $("file").onchange = () => note($("file").files[0] ? "Attached: " + $("file").files[0].name : "");
@@ -179,7 +183,7 @@ async function upload(file) {
 }
 async function loadFeed() {
   const [posts, friends] = await Promise.all([
-    db.from("posts").select("id, author, body, media, created_at, profiles!posts_author_fkey(username), likes(user_id), comments(id, body, profiles!comments_author_fkey(username))").order("id", { ascending: false }).limit(30),
+    db.from("posts").select("id, author, body, media, created_at, profiles!posts_author_fkey(username), likes(user_id), comments(id, author, body, profiles!comments_author_fkey(username))").order("id", { ascending: false }).limit(30),
     db.from("friendships").select("*, a:profiles!friendships_requester_fkey(username), b:profiles!friendships_addressee_fkey(username)")
   ]);
   if (screen !== "home") return;
@@ -213,7 +217,7 @@ async function loadFeed() {
     const box = el("div", "comments"), talk = el("button", "like", "💬 " + post.comments.length);
     box.hidden = true;
     talk.onclick = () => { box.hidden = !box.hidden; };
-    for (const c of post.comments.sort((a, b) => a.id - b.id)) { const line = el("p", ""); line.append(el("b", "", c.profiles.username + " "), c.body); box.append(line); }
+    for (const c of post.comments.sort((a, b) => a.id - b.id)) { const line = el("p", ""); line.append(el("b", "", c.profiles.username + " "), c.body); if (c.author === me) { const d = el("button", "like", " Delete"); d.onclick = () => remove("comments", c.id, line); line.append(d); } box.append(line); }
     const form = el("form", ""), input = el("input", "");
     input.placeholder = "Add a comment"; input.maxLength = 300; input.required = true;
     form.append(input, el("button", "", "Send")); box.append(form);
@@ -234,6 +238,7 @@ async function loadFeed() {
       pic.src = link.signedUrl + (video ? "#t=0.1" : "");
     }
     main.append(el("b", "", name), el("span", "dim2", "  " + new Date(post.created_at).toLocaleDateString()), el("p", "", post.body), pic, like, talk, box);
+    if (post.author === me) { const d = el("button", "like", "Delete"); d.onclick = () => remove("posts", post.id, card); like.parentNode.insertBefore(d, box); }
     card.append(el("span", "av", name[0].toUpperCase()), main); list.append(card);
   }
 }
@@ -241,6 +246,7 @@ function meScreen() {
   page("me", '<header><h1>Me</h1></header><div id="list"><p class="dim" id="who"></p><p style="text-align:center"><button type="button" id="out">Log out</button></p></div>');
   db.from("profiles").select("username").eq("id", me).single().then(({ data }) => { if (data && screen === "me") $("who").textContent = "@" + data.username; });
   $("out").onclick = () => db.auth.signOut();
+  profileBox();
 }
 let rival = null;
 async function gamesScreen() {
@@ -283,8 +289,9 @@ async function loadGame() {
   $("new").hidden = !!g && !over;
 }
 function chatsScreen() {
-  page("chats", '<header><h1>Chats</h1></header><form id="f"><input id="u" autocapitalize="none" placeholder="Friend\'s username" required><button>Add friend</button></form><p class="center"><button type="button" id="group">👥 New group</button></p><div id="groups"></div><div id="list"></div>');
+  page("chats", '<header><h1>Chats</h1></header><form id="f"><input id="u" autocapitalize="none" placeholder="Friend\'s username" required><button>Add friend</button></form><p class="center"><button type="button" id="group">👥 New group</button></p><input id="find" type="search" placeholder="Search friends" aria-label="Search friends"><div id="groups"></div><div id="list"></div>');
   $("group").onclick = newGroup;
+  $("find").oninput = filterRows;
   loadGroups();
   $("f").onsubmit = async (e) => {
     e.preventDefault();
@@ -297,6 +304,20 @@ function chatsScreen() {
   loadFriends();
 }
 
+const when = (d) => { const t = new Date(d); return t.toDateString() === new Date().toDateString() ? t.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : t.toLocaleDateString([], { day: "numeric", month: "short" }); };
+function filterRows() { const q = $("find").value.trim().toLowerCase(); app.querySelectorAll("#list .row, #groups .row").forEach((x) => { x.style.display = x.querySelector("b").textContent.toLowerCase().includes(q) ? "" : "none"; }); }
+async function loadPreviews() {
+  const { data } = await db.from("messages").select("*").or(`sender.eq.${me},recipient.eq.${me}`).order("id", { ascending: false }).limit(100);
+  if (screen !== "chats") return;
+  for (const row of app.querySelectorAll("#list .row[data-id]")) {
+    const m = (data || []).find((x) => x.sender === row.dataset.id || x.recipient === row.dataset.id);
+    if (!m || row.querySelector("time")) continue;
+    row.querySelector(".text small").textContent = (m.sender === me ? "You: " : "") + (stickerCode.test(m.body) ? "Sticker" : m.body);
+    row.append(el("time", "", when(m.created_at)));
+    if (m.sender !== me && m.id > seen(row.dataset.id)) row.classList.add("unread");
+  }
+}
+
 async function loadFriends() {
   const { data, error } = await db.from("friendships").select("*, a:profiles!friendships_requester_fkey(username), b:profiles!friendships_addressee_fkey(username)");
   if (screen !== "chats") return;
@@ -307,13 +328,16 @@ async function loadFriends() {
     const mine = f.requester === me, id = mine ? f.addressee : f.requester, name = (mine ? f.b : f.a).username;
     const row = el("div", "row");
     row.dataset.i = name[0].toUpperCase(); row.style.setProperty("--h", hue(name));
-    row.append(el("b", "", name));
+    const text = el("div", "text"); text.append(el("b", "", name), el("small", "", f.accepted ? "Tap to chat" : mine ? "Request sent" : "Wants to be friends")); row.append(text);
+    if (f.accepted) row.dataset.id = id;
     const button = (label, fn) => { const b = el("button", "", label); b.onclick = fn; row.append(b); return b; };
     if (f.accepted) { const b = button("", () => chatScreen(id, name)); b.className = "open"; b.setAttribute("aria-label", "Chat with " + name); }
-    else if (mine) row.append(el("span", "dim", "Waiting"));
-    else button("Accept", async () => { await db.from("friendships").update({ accepted: true }).match({ requester: id, addressee: me }); loadFriends(); });
+    else if (mine) button("Cancel", () => endFriend(id));
+    else button("Decline", () => endFriend(id)).className = "plain";
+    if (!f.accepted && !mine) button("Accept", async () => { await db.from("friendships").update({ accepted: true }).match({ requester: id, addressee: me }); loadFriends(); });
     list.append(row);
   }
+  filterRows(); loadPreviews();
 }
 
 function chatScreen(id, name) {
@@ -322,6 +346,8 @@ function chatScreen(id, name) {
   show("chat", '<header><button class="plain" id="back">Back</button><h1></h1></header><div id="list"></div><form id="f"><input id="t" placeholder="Message" maxlength="2000" autocomplete="off"><button>Send</button></form>');
   app.querySelector("h1").textContent = name;
   $("back").onclick = chatsScreen;
+  for (const [label, block] of [["Unfriend", false], ["Block", true]]) { const b = el("button", "plain", label); b.onclick = () => endFriend(id, block); app.querySelector("header").append(b); }
+  limit = 50;
   $("f").onsubmit = async (e) => {
     e.preventDefault();
     const body = $("t").value.trim(); if (!body) return;
@@ -330,28 +356,37 @@ function chatScreen(id, name) {
     const { data, error } = await db.from("messages").insert({ sender: me, recipient: id, body }).select().single();
     if (error) { bubble.remove(); if (chat === id) { $("t").value = body; note("Not sent: " + error.message); } return; }
     bubble.classList.remove("wait");
+    bubble.append(el("time", "", when(data.created_at)));
     if (bubble.isConnected) { const twin = $("m" + data.id); if (twin) bubble.remove(); else bubble.id = "m" + data.id; }
   };
-  loadMessages();
+  stickerPicker(); loadMessages();
 }
 
 function addMessage(m) {
   const old = m.id && $("m" + m.id); if (old) return old;
   const b = el("div", "msg" + (m.sender === me ? " me" : ""), m.body);
   if (m.id) b.id = "m" + m.id;
+  showSticker(b, m.body);
+  if (chat && m.id > seen(chat)) seen(chat, m.id);
+  if (m.sender === me) b.onclick = () => { if (b.id) remove(screen === "group" ? "group_messages" : "messages", b.id.slice(1), b); };
+  if (m.created_at) b.append(el("time", "", when(m.created_at)));
   $("list").append(b); $("list").scrollTop = $("list").scrollHeight;
   return b;
 }
 
+let limit = 50;
 // Only the latest 50, so old phones stay quick.
 async function loadMessages() {
   const id = chat;
   const { data, error } = await db.from("messages").select("*")
     .or(`and(sender.eq.${me},recipient.eq.${id}),and(sender.eq.${id},recipient.eq.${me})`)
-    .order("id", { ascending: false }).limit(50);
+    .order("id", { ascending: false }).limit(limit);
   if (chat !== id) return;
   if (error) return note(error.message);
+  const more = data.length === limit;
   data.reverse().forEach(addMessage);
+  $("older")?.remove();
+  if (more) { const b = el("button", "plain", "Earlier messages"); b.id = "older"; b.onclick = () => { limit += 50; $("list").textContent = ""; loadMessages(); }; $("list").prepend(b); }
 }
 
 async function loadGroups() {
@@ -397,7 +432,7 @@ function groupScreen(g) {
     if (error) return note("Not sent: " + error.message);
     $("t").value = ""; loadGroup();
   };
-  loadGroup();
+  loadGroup(); membersBox(g); stickerPicker();
 }
 async function loadGroup() {
   const id = room;
@@ -413,6 +448,7 @@ function listen() {
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, ({ new: m }) => {
       // My own messages are already on screen.
       if (screen === "chat" && m.sender === chat && m.recipient === me) addMessage(m);
+      else if (m.recipient === me) { if (screen === "chats") loadFriends(); else app.querySelector("[data-tab=chats]")?.classList.add("new"); }
     })
     .on("postgres_changes", { event: "*", schema: "public", table: "friendships" }, () => { if (screen === "chats") loadFriends(); })
     .on("postgres_changes", { event: "*", schema: "public", table: "games" }, () => { if (screen === "game") loadGame(); })

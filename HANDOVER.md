@@ -21,3 +21,6 @@ Next, in order:
 2. Video posts, likes, comments, Dom Moments (hold at a second to leave a voice note or sticker; dots on the timeline; share a moment to chat)
 3. Stickers and voice notes in chat
 4. Voice and video calls
+
+Soft Dark redesign: theme.css (new), loaded by index.html. Dark is now the default. Tested with a fake database only.
+Added more.sql (run once) and more.js: delete, block, unread, profile, members, back button. Untested live. posts.sql, extras.sql, media_groups.sql are not in the zip.

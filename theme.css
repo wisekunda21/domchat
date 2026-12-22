@@ -1,0 +1,73 @@
+/* DomChat Soft Dark + Accent. Loaded after the inline styles. */
+:root[data-theme="dark"]{--bg:#0f1115;--bg2:#161a22;--card:#1c2230;--ink:#f5f6fa;--dim:#929bad;--line:#292f3d;--soft:#1c2230;--blue:#a58bff}
+:root{--bg2:#f7f7fb;--card:#fff;--a:#7654e8;--b:#5265d8;--grad:linear-gradient(135deg,var(--a),var(--b))}
+body{background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+#app{max-width:680px;background:var(--bg)}
+header{background:var(--bg2);min-height:62px;padding:10px 16px}
+h1{font-size:23px;background:none;color:var(--ink);-webkit-text-fill-color:currentColor}
+#app.home h1,.stack h1{background:linear-gradient(90deg,#a58bff,#6f8cff);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+input,button{border-radius:12px;min-height:44px}
+input{background:var(--card);border:1px solid var(--line)}
+input:focus{outline:0;border-color:var(--a);box-shadow:0 0 0 3px #7654e840}
+input[type=checkbox]{min-height:0;width:22px;height:22px;accent-color:var(--a)}
+button,header form button,form button{background:var(--grad);color:#fff;font-weight:600;transition:filter .15s,background-color .15s}
+button:hover{filter:brightness(1.12)}
+button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+button:disabled{cursor:default}
+button.plain,button.like,form button.plain{background:none;color:var(--dim)}
+button.plain{border:1px solid var(--line)}
+#back:before{content:"‹ ";font-size:20px}
+label.pick{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border:1px solid var(--line);border-radius:12px;color:var(--blue)}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+nav{background:var(--bg2);gap:4px}
+nav button,nav button:hover{display:flex;flex-direction:column;align-items:center;gap:2px;background:none;color:var(--dim);font-size:12px}
+nav button.on,nav button.on:hover{background:#7654e82e;color:var(--ink)}
+#list{animation:in .2s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(4px)}}
+.row{margin:8px 12px;border:1px solid var(--line);border-radius:16px;background:var(--card);transition:border-color .15s}
+.row:hover{border-color:var(--a)}
+.row button.open{opacity:0;min-height:0}
+.row button.open:focus-visible{opacity:.25}
+.av,.row:before{border:2px solid transparent;background:linear-gradient(var(--bg2),var(--bg2)) padding-box,var(--grad) border-box}
+.text{flex:1;min-width:0}.text b{display:block}
+.text small{display:block;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row time{color:var(--dim);font-size:12px;align-self:flex-start}
+#find{margin:4px 12px;flex:none}
+#f~#find{min-height:44px}
+.post{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 6px 18px #0003}
+.post p{font-size:16px}
+button.like{min-width:44px}
+button.like[aria-pressed=true]{color:#ff6f9f}
+.comments input{background:var(--bg2)}
+.strip{flex:none}
+.strip button{background:none;color:var(--ink)}
+.chat #list{gap:8px;padding:16px 14px}
+.chat form{background:var(--bg2);border-top:1px solid var(--line)}
+.msg{background:var(--card);border:1px solid var(--line);border-radius:18px 18px 18px 6px}
+.msg.me{background:var(--grad);border-color:transparent;color:#fff;border-radius:18px 18px 6px 18px}
+.msg time{display:block;text-align:right;font-size:11px;opacity:.75}
+.dim{padding:40px 28px}
+#note:empty{min-height:0;margin:0}
+#note{font-size:14px;padding:2px 12px}
+.board button{background:var(--card);border:1px solid var(--line);color:var(--blue)}
+.board button.O{color:#6f8cff}
+.board button:disabled:hover{filter:none}
+.stack{background:var(--bg2);border:1px solid var(--line);border-radius:24px;padding:28px 22px;max-width:min(400px,calc(100% - 24px))}
+@media(min-width:960px){
+#app{max-width:920px;border-left:1px solid var(--line);border-right:1px solid var(--line)}
+#app:has(nav){padding-left:190px;position:relative}
+#app nav{position:absolute;top:0;bottom:0;left:0;width:190px;flex-direction:column;justify-content:flex-start;border:0;border-right:1px solid var(--line);padding:20px 10px}
+#app nav button{flex:none;width:100%;flex-direction:row;gap:12px;font-size:15px;padding:10px 14px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.row>button:not(.open),.row time{position:relative}
+.row.unread{border-color:var(--a)}.row.unread time:after{content:" ●";color:var(--blue)}
+nav button.new:after{content:"●";color:var(--blue);font-size:10px}
+.avatar{width:96px;height:96px;border-radius:50%;align-self:center;object-fit:cover}
+.members{padding:8px 16px;color:var(--dim)}
+.comments button.like{min-height:0;font-size:12px;margin-left:8px}
+.tray{display:grid;grid-auto-rows:76px;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:4px;max-height:40%;overflow-y:auto;flex:none;padding:8px;background:var(--bg2)}
+.tray[hidden]{display:none}.tray button{background:none;padding:2px}.tray img{width:100%;height:72px;object-fit:contain}
+.msg.has-sticker,.msg.me.has-sticker{background:none;border:0;color:var(--ink);padding:0;flex:none}
+.sticker{display:block;width:150px;max-width:100%}
+.chat header button{padding:6px 10px;font-size:13px;flex:none}.chat header h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
