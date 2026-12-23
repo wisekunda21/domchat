@@ -68,6 +68,25 @@ label.pick{cursor:pointer;font-size:24px}
 nav button{min-width:0;padding:6px 2px;font-size:13px}
 </style>
 <link rel="stylesheet" href="theme.css">
+<style>
+.logo{width:88px;height:88px;margin:0 auto;border-radius:28px;display:flex;align-items:center;justify-content:center;font-size:56px;font-weight:900;color:#fff;background:linear-gradient(135deg,#ff8a00,#f0306c,#7b3ff2)}
+.tabs{display:flex;background:var(--soft);border-radius:99px;padding:4px}
+.tabs button{flex:1;background:none;color:var(--dim)}
+.tabs button.on{background:linear-gradient(90deg,#f0306c,#7b3ff2);color:#fff}
+#note:not(:empty){margin:8px 14px;padding:12px;border-radius:14px;border:2px solid #ffb02e;background:var(--soft);color:var(--ink);font-size:16px;font-weight:700}
+.sent{text-align:center;font-size:19px}
+.big{font-size:80px}
+button.tool{flex:none;padding:8px;background:var(--soft);color:var(--ink)}
+button.tool[aria-pressed="true"]{background:#ffb02e;color:#000}
+.emo{display:flex;flex-wrap:wrap;justify-content:center}
+.emo button{background:none;font-size:28px;padding:4px 8px}
+.msg button{background:rgba(0,0,0,.25);color:inherit;padding:6px 12px}
+.msg audio{max-width:220px;display:block}
+.acts{display:flex;gap:6px;margin-top:6px}
+.viewer{position:fixed;top:0;right:0;bottom:0;left:0;z-index:20;background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.viewer img{max-width:100%;max-height:85%}
+.home header h1:before{content:"D";display:inline-block;width:34px;height:34px;margin-right:8px;border-radius:11px;text-align:center;line-height:34px;background:linear-gradient(135deg,#ff8a00,#f0306c,#7b3ff2);-webkit-text-fill-color:#fff;color:#fff}
+</style>
 </head>
 <body>
 <main id="app"></main>
@@ -85,25 +104,36 @@ function show(name, html) { app.className = name; screen = name; track(name); ap
 function note(text) { if ($("note")) $("note").textContent = text; }
 function el(tag, cls, text) { const e = document.createElement(tag); e.className = cls; if (text) e.textContent = text; return e; }
 
-function authScreen() {
-  show("auth", '<form class="stack" id="f"><h1>DomChat</h1>' +
+const logo = '<div class="logo">D</div>';
+function authScreen(mode = "in") {
+  const up = mode === "up";
+  show("auth", '<form class="stack" id="f">' + logo + '<h1>DomChat</h1><div class="tabs"><button type="button" id="tin">Log in</button><button type="button" id="tup">Create account</button></div>' +
     '<input id="email" type="email" placeholder="Email" autocomplete="email" required>' +
-    '<input id="pass" type="password" placeholder="Password (6 or more)" autocomplete="current-password" minlength="6" required>' +
-    '<button>Log in</button><button type="button" class="plain" id="up">Create account</button>' +
-    '<button type="button" class="plain" id="forgot">Forgot password</button></form>');
-  const creds = () => ({ email: $("email").value.trim(), password: $("pass").value });
+    '<input id="pass" type="password" placeholder="Password (6 or more)" minlength="6" autocomplete="' + (up ? "new" : "current") + '-password" required>' +
+    '<button>' + (up ? "Create my account" : "Log in") + '</button>' + (up ? "" : '<button type="button" class="plain" id="forgot">Forgot password?</button>') + '</form>');
+  $(up ? "tup" : "tin").className = "on";
+  $("tin").onclick = () => authScreen("in");
+  $("tup").onclick = () => authScreen("up");
   const home = location.origin + location.pathname;
-  $("f").onsubmit = async (e) => { e.preventDefault(); const { error } = await db.auth.signInWithPassword(creds()); if (error) note(error.message); };
-  $("up").onclick = async () => {
-    if (!$("f").reportValidity()) return;
-    const { data, error } = await db.auth.signUp({ ...creds(), options: { emailRedirectTo: home } });
-    if (error) note(error.message); else if (!data.session) note("Check your email and tap the link, then log in.");
+  $("f").onsubmit = async (e) => {
+    e.preventDefault();
+    const email = $("email").value.trim(), password = $("pass").value;
+    note("Please wait…");
+    if (!up) { const { error } = await db.auth.signInWithPassword({ email, password }); if (error) note("⚠️ " + error.message); return; }
+    const { data, error } = await db.auth.signUp({ email, password, options: { emailRedirectTo: home } });
+    if (error) note("⚠️ " + error.message); else if (!data.session) sent("Tap the link we sent to " + email + " to confirm your account, then log in.");
   };
-  $("forgot").onclick = async () => {
-    if (!$("email").value) return note("Type your email first.");
-    const { error } = await db.auth.resetPasswordForEmail($("email").value.trim(), { redirectTo: home });
-    note(error ? error.message : "Check your email for the reset link.");
+  if (!up) $("forgot").onclick = async () => {
+    const email = $("email").value.trim();
+    if (!email) return note("⚠️ Type your email first.");
+    const { error } = await db.auth.resetPasswordForEmail(email, { redirectTo: home });
+    if (error) note("⚠️ " + error.message); else sent("Tap the reset link we sent to " + email + ".");
   };
+}
+function sent(text) {
+  show("auth", '<div class="stack sent"><div class="big">📩</div><h1>Check your email</h1><p id="msg"></p><p>Look in Spam too.</p><button id="ok">Back to log in</button></div>');
+  $("msg").textContent = text;
+  $("ok").onclick = () => authScreen("in");
 }
 
 function newPasswordScreen() {
@@ -162,7 +192,7 @@ function seconds(file) {
   });
 }
 // Photos are shrunk before upload to save space and data.
-async function upload(file) {
+async function upload(file, bucket = "media") {
   let data = file, type = file.type;
   if (type.startsWith("image/")) {
     const img = new Image(), url = URL.createObjectURL(file);
@@ -177,7 +207,7 @@ async function upload(file) {
   const ext = { "image/jpeg": "jpg", "video/mp4": "mp4", "video/quicktime": "mov", "video/webm": "webm" }[type];
   if (!ext) throw new Error("That file type is not supported.");
   const path = me + "/" + Date.now() + "." + ext;
-  const { error } = await db.storage.from("media").upload(path, data, { contentType: type });
+  const { error } = await db.storage.from(bucket).upload(path, data, { contentType: type });
   if (error) throw error;
   return path;
 }
@@ -340,35 +370,146 @@ async function loadFriends() {
   filterRows(); loadPreviews();
 }
 
+function emojis(input) {
+  const bar = el("div", "emo"); bar.hidden = true;
+  for (const c of "😀 😂 😍 😎 😭 😡 👍 🙏 🔥 ❤️ 🎉 💯".split(" ")) {
+    const b = el("button", "", c); b.type = "button"; b.onclick = () => { input.value += c; }; bar.append(b);
+  }
+  input.form.before(bar);
+  const open = el("button", "tool", "😊"); open.type = "button"; open.onclick = () => { bar.hidden = !bar.hidden; };
+  input.form.prepend(open);
+}
+
+function reload() { if (screen === "chat" && !app.querySelector(".reading")) { $("list").textContent = ""; loadMessages(); } }
 function chatScreen(id, name) {
   chat = id;
   app.style.setProperty("--h", hue(name));
-  show("chat", '<header><button class="plain" id="back">Back</button><h1></h1></header><div id="list"></div><form id="f"><input id="t" placeholder="Message" maxlength="2000" autocomplete="off"><button>Send</button></form>');
+  show("chat", '<header><button class="plain" id="back">Back</button><h1></h1></header><div id="list"></div><form id="f"><input id="t" placeholder="Message" maxlength="2000" autocomplete="off"><button type="button" class="tool" id="once" aria-label="View once" aria-pressed="false">①</button><button type="button" class="tool" id="mic" aria-label="Record voice note">🎤</button><button type="button" class="tool" id="cam" aria-label="Send photo">📷</button><button>Send</button></form>');
   app.querySelector("h1").textContent = name;
   $("back").onclick = chatsScreen;
   for (const [label, block] of [["Unfriend", false], ["Block", true]]) { const b = el("button", "plain", label); b.onclick = () => endFriend(id, block); app.querySelector("header").append(b); }
   limit = 50;
+  emojis($("t"));
+  let once = false, rec = null;
+  const pick = document.createElement("input"); pick.type = "file"; pick.accept = "image/*";
+  $("cam").onclick = () => pick.click();
+  pick.onchange = async () => {
+    const file = pick.files[0]; if (!file || !file.type.startsWith("image/")) return;
+    note("Sending photo…");
+    try {
+      const path = await upload(file, "snaps");
+      const res = once ? await db.rpc("send_photo_once", { friend: id, path }) : await db.from("messages").insert({ sender: me, recipient: id, body: "Photo", photo: path });
+      if (res.error) throw res.error;
+      once = false; $("once").setAttribute("aria-pressed", false); note(""); reload();
+    } catch (err) { note("Not sent: " + err.message); }
+    pick.value = "";
+  };
+  $("once").onclick = () => { once = !once; $("once").setAttribute("aria-pressed", once); note(once ? "View once is ON: the next text or photo can be opened one time." : ""); };
+  $("mic").onclick = async () => {
+    if (rec) return rec.stop();
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true }), parts = [];
+      rec = new MediaRecorder(stream);
+      const timer = setTimeout(() => rec && rec.stop(), 60000);
+      rec.ondataavailable = (e) => parts.push(e.data);
+      rec.onstop = async () => {
+        clearTimeout(timer); stream.getTracks().forEach((t) => t.stop());
+        const type = rec.mimeType.split(";")[0] || "audio/mp4"; rec = null;
+        if (chat !== id) return;
+        $("mic").textContent = "🎤"; note("Sending voice note…");
+        const path = me + "/" + Date.now() + (type.includes("webm") ? ".webm" : ".m4a");
+        const up = await db.storage.from("voice").upload(path, new Blob(parts, { type }), { contentType: type });
+        const res = up.error ? up : await db.from("messages").insert({ sender: me, recipient: id, body: "Voice note", voice: path });
+        note(res.error ? "Not sent: " + res.error.message : ""); reload();
+      };
+      rec.start(); $("mic").textContent = "⏹"; note("Recording… tap ⏹ to send.");
+    } catch { rec = null; note("Allow the microphone to record."); }
+  };
   $("f").onsubmit = async (e) => {
     e.preventDefault();
     const body = $("t").value.trim(); if (!body) return;
     $("t").value = ""; $("t").focus();
+    if (once) {
+      const res = await db.rpc("send_once", { friend: id, secret: body });
+      if (res.error) { $("t").value = body; return note("Not sent: " + res.error.message); }
+      once = false; $("once").setAttribute("aria-pressed", false); note(""); return reload();
+    }
     const bubble = addMessage({ sender: me, body }); bubble.classList.add("wait");
     const { data, error } = await db.from("messages").insert({ sender: me, recipient: id, body }).select().single();
     if (error) { bubble.remove(); if (chat === id) { $("t").value = body; note("Not sent: " + error.message); } return; }
     bubble.classList.remove("wait");
     bubble.append(el("time", "", when(data.created_at)));
-    if (bubble.isConnected) { const twin = $("m" + data.id); if (twin) bubble.remove(); else bubble.id = "m" + data.id; }
+    reload();
   };
   stickerPicker(); loadMessages();
 }
 
 function addMessage(m) {
   const old = m.id && $("m" + m.id); if (old) return old;
-  const b = el("div", "msg" + (m.sender === me ? " me" : ""), m.body);
+  const b = el("div", "msg" + (m.sender === me ? " me" : ""), m.voice || m.once || m.photo ? "" : m.body);
   if (m.id) b.id = "m" + m.id;
   showSticker(b, m.body);
   if (chat && m.id > seen(chat)) seen(chat, m.id);
-  if (m.sender === me) b.onclick = () => { if (b.id) remove(screen === "group" ? "group_messages" : "messages", b.id.slice(1), b); };
+  if (m.edited && !m.once) b.append(el("small", "", " (edited)"));
+  if (m.voice) {
+    const play = el("button", "", "▶ Voice note");
+    play.onclick = async (e) => {
+      e.stopPropagation();
+      const { data, error } = await db.storage.from("voice").createSignedUrl(m.voice, 600);
+      if (error) return note(error.message);
+      const a = document.createElement("audio"); a.controls = true; a.src = data.signedUrl; play.replaceWith(a); a.play().catch(() => {});
+    };
+    b.append(play);
+  }
+  if (m.photo) {
+    const done = m.once && m.body === "Opened", mine = m.sender === me;
+    const see = el("button", "", !m.once ? "📷 View photo" : done ? "Opened" : mine ? "① Photo sent" : "① View photo once");
+    see.disabled = m.once && (done || mine);
+    see.onclick = async (e) => {
+      e.stopPropagation();
+      let path = m.photo;
+      if (m.once) {
+        const res = await db.rpc("open_photo", { msg: m.id });
+        if (res.error || !res.data) return note(res.error ? res.error.message : "Already opened.");
+        path = res.data; see.disabled = true; see.textContent = "Opened";
+      }
+      const { data, error } = await db.storage.from("snaps").download(path);
+      if (error) return note(error.message);
+      const view = el("div", "viewer"), img = el("img", ""), url = URL.createObjectURL(data);
+      img.src = url; img.alt = "Photo"; view.append(img, el("p", "", "Tap to close"));
+      view.onclick = () => { view.remove(); URL.revokeObjectURL(url); };
+      document.body.append(view);
+    };
+    b.append(see);
+  }
+  if (m.once && !m.photo) {
+    const done = m.body === "Opened";
+    const see = el("button", "", done ? "Opened" : m.sender === me ? "① Sent, not opened" : "① Tap to view once");
+    see.disabled = done || m.sender === me;
+    see.onclick = async (e) => {
+      e.stopPropagation();
+      const { data, error } = await db.rpc("open_once", { msg: m.id });
+      if (error) return note(error.message);
+      if (!data) return reload();
+      b.classList.add("reading"); see.textContent = data;
+      see.onclick = (ev) => { ev.stopPropagation(); b.classList.remove("reading"); reload(); };
+    };
+    b.append(see);
+  }
+  if (m.sender === me) b.onclick = () => {
+    if (!b.id) return;
+    if (screen === "group") return remove("group_messages", b.id.slice(1), b);
+    if (b.querySelector(".acts")) return b.querySelector(".acts").remove();
+    const bar = el("div", "acts");
+    const act = (label, fn) => { const x = el("button", "", label); x.type = "button"; x.onclick = (e) => { e.stopPropagation(); fn(); }; bar.append(x); };
+    if (!m.voice && !m.once && !m.photo && !stickerCode.test(m.body)) act("✏️ Edit", async () => {
+      const t = (prompt("Edit message", m.body) || "").trim(); if (!t) return;
+      const { error } = await db.from("messages").update({ body: t }).eq("id", m.id);
+      if (error) note(error.message); else reload();
+    });
+    act("🗑 Delete", () => remove("messages", b.id.slice(1), b));
+    b.append(bar);
+  };
   if (m.created_at) b.append(el("time", "", when(m.created_at)));
   $("list").append(b); $("list").scrollTop = $("list").scrollHeight;
   return b;
@@ -432,7 +573,7 @@ function groupScreen(g) {
     if (error) return note("Not sent: " + error.message);
     $("t").value = ""; loadGroup();
   };
-  loadGroup(); membersBox(g); stickerPicker();
+  emojis($("t")); loadGroup(); membersBox(g); stickerPicker();
 }
 async function loadGroup() {
   const id = room;
@@ -445,6 +586,8 @@ function refresh() { if (screen === "group") return loadGroup(); if (screen === 
 
 function listen() {
   db.channel("live")
+    .on("postgres_changes", { event: "UPDATE", schema: "public", table: "messages" }, reload)
+    .on("postgres_changes", { event: "DELETE", schema: "public", table: "messages" }, reload)
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, ({ new: m }) => {
       // My own messages are already on screen.
       if (screen === "chat" && m.sender === chat && m.recipient === me) addMessage(m);

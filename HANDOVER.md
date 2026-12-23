@@ -24,3 +24,5 @@ Next, in order:
 
 Soft Dark redesign: theme.css (new), loaded by index.html. Dark is now the default. Tested with a fake database only.
 Added more.sql (run once) and more.js: delete, block, unread, profile, members, back button. Untested live. posts.sql, extras.sql, media_groups.sql are not in the zip.
+
+Added: log-in tabs, D logo, emojis, voice notes, view once text and photos, edit, 8 animated stickers. SQL order: posts, extras, media_groups, more, chat_extras, chat_photos. Video calls not built.
