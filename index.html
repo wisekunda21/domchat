@@ -558,8 +558,10 @@ const social=(()=>{
    const hero=el("div","dc-intro");
    const logo=el("img","");logo.src="icon.png";logo.alt="";
    hero.append(logo);tagline(hero);sheet.append(hero);
-   sheet.append(el("p","","DomChat brings friends together through conversation, creativity and a little friendly competition. It’s a place to share everyday life in Zambia and beyond."));
+   sheet.append(el("p","","DomChat is a place to connect with friends, share everyday life in Zambia and beyond, and take a moment for yourself with DOM Mirror."));
    for(const [title,text] of [
+     ["DOM Mirror · Read yourself the way others do","Open Mirror and paste a message you wrote or a journal entry. Mirror highlights your words and offers a short reflection. Come back with another entry to see which words and patterns keep showing up."],
+     ["Your Mirror history","By default, Mirror reads and saves your writing in this app or browser. Use Backup to move your history to another device. If you enable optional xAI readings, your writing, age and details from your Mirror file are sent to xAI."],
      ["Find your people","Invite a friend from Me, then start a chat or create a group. Tap a name on Home to follow their posts on this device."],
      ["Share your world","Post a photo, drop a verse in Rap or share a local saying in Zambia. Stories highlight posts for 24 hours. The original stays in the feed until you delete it."],
      ["Play together","Open Games and choose Dom Battles. Try Pulse or a quiz, then challenge your group. Scores reset at midnight in Zambia."],
