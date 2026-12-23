@@ -408,6 +408,21 @@ function openBattle(group,trigger){
  #app.home #f{padding:8px}
  #app .sc-banner button{font-size:13px;padding:9px 11px}
 }
+.auth .splash:after{background:linear-gradient(180deg,#10103570,transparent 26%,transparent 51%,#100924ee)}
+.splash .dc-motto{position:absolute;inset:auto 6% 7%;color:#fff;font-weight:750;font-size:clamp(25px,3.15vw,54px);letter-spacing:-.038em;line-height:1.12;text-shadow:0 2px 16px #110b32b0}
+.dc-motto strong{display:block;color:#78ffdc;font-weight:inherit}
+#app.auth:has(.dc-web){overflow:auto}
+#app.auth .stack:has(.dc-web){flex-shrink:0}
+#app.auth .stack:has(.dc-web) h1{margin-bottom:0}
+.dc-web .dc-motto{text-align:center;line-height:1.3;font-weight:650;font-size:18px;letter-spacing:-.4px;margin:0 0 13px}
+.dc-web .dc-motto strong{color:var(--blue)}
+#app #dc-about{display:block;margin:16px auto;padding:10px 20px}
+.dc-intro{background:linear-gradient(130deg,#20184a,#53359c);padding:20px;border-radius:18px;margin-bottom:18px}
+#app .sc-sheet .dc-intro img{width:42px;height:42px;margin:0 0 13px;border-radius:12px}
+#app .sc-sheet .dc-intro p{font-weight:750;color:white;font-size:22px;letter-spacing:-.65px;line-height:1.16;margin:0}
+#app .sc-sheet h3{margin-top:18px;font-size:16px}
+@media(max-width:739px){.splash .dc-motto{inset:auto 16px 9px;font-size:20px}.splash .dc-motto strong{display:inline}}
+@media(max-height:620px){.dc-web .dc-motto{font-size:16px;margin:0}#app.auth .stack:has(.dc-web){padding-block:14px;gap:6px}}
 
 </style>
 <script>
@@ -533,8 +548,30 @@ const social=(()=>{
      if(save(v)){close();loadFeed()}
    },"sc-wide"),el("p","","Following filters recent posts on this device. It does not send a friend request."));
  }
+ function tagline(host){
+   const line=el("p","dc-motto","Don’t just chat. ");
+   line.append(el("strong","","Make something happen."));
+   host.append(line);
+ }
+ function about(){
+   const {sheet}=modal("About DomChat");
+   const hero=el("div","dc-intro");
+   const logo=el("img","");logo.src="icon.png";logo.alt="";
+   hero.append(logo);tagline(hero);sheet.append(hero);
+   sheet.append(el("p","","DomChat brings friends together through conversation, creativity and a little friendly competition. It’s a place to share everyday life in Zambia and beyond."));
+   for(const [title,text] of [
+     ["Find your people","Invite a friend from Me, then start a chat or create a group. Tap a name on Home to follow their posts on this device."],
+     ["Share your world","Post a photo, drop a verse in Rap or share a local saying in Zambia. Stories highlight posts for 24 hours. The original stays in the feed until you delete it."],
+     ["Play together","Open Games and choose Dom Battles. Try Pulse or a quiz, then challenge your group. Scores reset at midnight in Zambia."],
+     ["Make it yours","Finish daily games to earn Dom Coins for colour themes. Coins stay on this device and have no cash value."]
+   ])sheet.append(el("h3","",title),el("p","",text));
+   sheet.append(btn("Invite friends",()=>share(profile),"sc-wide"));
+ }
  function creator(){
    tools();
+   const aboutButton=btn("About DomChat",about,"sc-quiet");
+   aboutButton.id="dc-about";
+   $("list").append(aboutButton);
    const row=el("div","sc-row");
    if(location.hostname==="wisekunda21.github.io"&&!navigator.standalone&&!matchMedia("(display-mode: standalone)").matches){
      row.append(btn("Install on phone",()=>{
@@ -667,7 +704,7 @@ const social=(()=>{
      if(old)old.remove();else box.before(react(post));
    },"like");box.before(toggle);
  }
- return {init,signout,startHome,creator,notify,earn,query,prefix,validate,decorate,enhance,
+ return {tagline,init,signout,startHome,creator,notify,earn,query,prefix,validate,decorate,enhance,
    ticket:()=>++version,current:n=>n===version,
    visible:posts=>mode==="Following"&&!state().following.length?[]:posts,
    reset:()=>{mode="Home"}};
@@ -699,6 +736,7 @@ function authScreen(mode = "in") {
     '<input id="email" type="email" placeholder="Email" autocomplete="email" required>' +
     '<input id="pass" type="password" placeholder="Password (6 or more)" minlength="6" autocomplete="' + (up ? "new" : "current") + '-password" required>' +
     '<button>' + (up ? "Create my account" : "Log in") + '</button>' + (up ? "" : '<button type="button" class="plain" id="forgot">Forgot password?</button>') + '</form>');
+  const slogan=el("div","dc-web");app.querySelector("h1").after(slogan);social.tagline(slogan);
   $(up ? "tup" : "tin").className = "on";
   $("tin").onclick = () => authScreen("in");
   $("tup").onclick = () => authScreen("up");
