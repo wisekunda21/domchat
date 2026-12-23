@@ -272,10 +272,23 @@ async function loadFeed() {
     card.append(el("span", "av", name[0].toUpperCase()), main); list.append(card);
   }
 }
+// An invite link carries the sender's username; keep it until after sign-up.
+try { const from = new URLSearchParams(location.search).get("add"); if (/^[a-z0-9_]{3,20}$/.test(from || "")) localStorage.setItem("invite", from); } catch {}
+async function invite(data) {
+  const url = location.origin + location.pathname + (data ? "?add=" + data.username : "");
+  const text = "Join me on DomChat" + (data ? ". My username is " + data.username : "") + ".";
+  try {
+    if (navigator.share) await navigator.share({ title: "DomChat", text, url });
+    else { await navigator.clipboard.writeText(text + " " + url); note("Invite copied. Paste it to a friend."); }
+  } catch (err) { if (err.name !== "AbortError") prompt("Copy your invite link", url); }
+}
 function meScreen() {
-  page("me", '<header><h1>Me</h1></header><div id="list"><p class="dim" id="who"></p><p style="text-align:center"><button type="button" id="out">Log out</button></p></div>');
+  page("me", '<header><h1>Me</h1></header><div id="list"><p class="dim" id="who"></p><p style="text-align:center"><button type="button" id="invite">📨 Invite friends</button> <button type="button" id="out">Log out</button></p></div>');
   db.from("profiles").select("username").eq("id", me).single().then(({ data }) => { if (data && screen === "me") $("who").textContent = "@" + data.username; });
   $("out").onclick = () => db.auth.signOut();
+  let mine = null;
+  db.from("profiles").select("username").eq("id", me).single().then(({ data }) => { mine = data; });
+  $("invite").onclick = () => invite(mine);
   profileBox();
 }
 let rival = null;
@@ -323,6 +336,7 @@ function chatsScreen() {
   $("group").onclick = newGroup;
   $("find").oninput = filterRows;
   loadGroups();
+  try { const from = localStorage.getItem("invite"); if (from) { $("u").value = from; note("Tap Add friend to connect with " + from + "."); localStorage.removeItem("invite"); } } catch {}
   $("f").onsubmit = async (e) => {
     e.preventDefault();
     const { data } = await db.from("profiles").select("id").eq("username", $("u").value.trim().toLowerCase()).maybeSingle();
