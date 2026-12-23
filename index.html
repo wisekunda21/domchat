@@ -714,6 +714,83 @@ const social=(()=>{
 
 
 </script>
+<style>
+#app.welcome{--bg:#f6f6fc;--bg2:#fff;--card:#fff;--soft:#f4f4fa;--line:#dcdce8;--ink:#19172a;--dim:#686779;--blue:#683acf;--accent:#794bee;--hover:#ece7fc;--grad:linear-gradient(105deg,#7142ef,#8451ef)}
+:root[data-theme=dark] #app.welcome{--bg:#11121a;--bg2:#171822;--card:#1d1e2a;--soft:#232434;--line:#343447;--ink:#f9f8ff;--dim:#adaebe;--blue:#b49aff;--accent:#9668ff;--hover:#2a2443}
+#app.welcome .splash{position:relative;isolation:isolate;background:#292052 url(rooftop.webp) 50% 49%/cover no-repeat}
+#app.welcome .splash:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#10103566,transparent 28%)}
+#app.welcome .brand{display:flex;align-items:center;gap:11px;letter-spacing:-.9px;font-size:24px;font-weight:700}
+#app.welcome .brand img{width:36px;height:36px;border-radius:11px}
+#app.welcome .splash .brand{margin:clamp(28px,3.5vw,56px);color:#fff;font-size:27px}
+#app.welcome .splash .brand img{height:40px;width:40px;border-radius:12px}
+#app.welcome .login-area{overflow-y:auto;min-height:0;display:flex;align-items:stretch;padding:68px clamp(32px,5.4vw,100px) 50px}
+#app.welcome .login-area .stack{margin:auto;display:flex;width:100%;max-width:390px;gap:0;padding:0;border:0;background:none;animation:in .18s ease-out}
+#app.welcome .login-area .stack h1{background:none;color:var(--ink);-webkit-text-fill-color:currentColor;text-align:left;font-weight:700;letter-spacing:-1.45px;font-size:clamp(32px,3.5vw,44px);line-height:1.18;margin-bottom:10px}
+#app.welcome .login-area .intro{color:var(--dim);font-size:16px;line-height:1.5;margin:0 0 34px}
+#app.welcome .login-area label{font-size:14px;font-weight:600}
+#app.welcome .label-line{display:flex;align-items:center;justify-content:space-between;margin-top:22px}
+#app.welcome .login-area .field{display:flex;align-items:center;margin-top:9px;padding:0 15px;gap:12px;border:1px solid var(--line);border-radius:13px;color:var(--dim);background:var(--card)}
+#app.welcome .login-area .field:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px #8257ef21}
+#app.welcome .field input{padding:15px 0;height:53px;background:none;border:0;font-size:15px;box-shadow:none}
+#app.welcome .field svg{width:20px;height:20px}
+#app.welcome .field input::placeholder{color:var(--dim);opacity:.8}
+#app.welcome .login-area .link{display:inline-flex;align-items:center;justify-content:center;min-height:0;color:var(--blue);border:0;background:none;padding:0;font-size:14px}
+#app.welcome .login-area .link:not(#reveal):hover{text-decoration:underline}
+#app.welcome #reveal{color:var(--dim);min-width:36px;height:46px;margin-right:-8px}
+#app.welcome #reveal:hover{color:var(--ink)}
+#app.welcome .login-area .action{height:54px;display:flex;align-items:center;justify-content:center;gap:10px;margin:30px 0 22px;font-size:16px;box-shadow:0 9px 24px #6f48f22a}
+#app.welcome .action svg{width:18px;height:18px;stroke-width:2.3}
+#app.welcome .switch{font-size:14px;color:var(--dim);text-align:center}
+#app.welcome .switch button{margin-left:3px}
+
+#app.welcome{position:relative;display:grid;grid-template-columns:48% 52%;max-width:none;padding:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Segoe UI",-apple-system,system-ui,sans-serif;overflow:auto}
+#app.welcome .splash:after{background:linear-gradient(180deg,#10103570,transparent 26%,transparent 51%,#100924ee)}
+#app.welcome .splash .brand{display:flex;align-items:center;justify-content:flex-start;gap:11px;padding:0;background:none}
+#app.welcome .login-area{min-width:0}
+#app.welcome .stack{flex:none;flex-direction:column;align-items:stretch;box-shadow:none}
+#app.welcome .action{background:var(--grad);border:0}
+#app.welcome .link{font-weight:600}
+#app.welcome input:focus{box-shadow:none;outline:none}
+#app.welcome .field input{font-size:16px;color:var(--ink)}
+#app.welcome .appearance{position:absolute;top:max(24px,env(safe-area-inset-top));right:max(28px,env(safe-area-inset-right));display:grid;place-items:center;color:var(--dim);background:var(--card);width:42px;height:42px;padding:0;border-radius:50%;border:1px solid var(--line)}
+#app.welcome .appearance svg{width:19px;height:19px}
+#app.welcome #note{overflow-wrap:anywhere}
+#app.welcome .sent,#app.welcome.reset .stack{gap:16px}
+#app.welcome :focus-visible:not(input){outline:2px solid var(--blue);outline-offset:3px}
+@media(max-width:739px){
+ #app.welcome{display:flex;flex-direction:column;min-height:100%;height:auto}
+ #app.welcome .splash{flex:none;height:clamp(194px,34vh,340px);background-position:50% 47%}
+ #app.welcome .splash .brand{margin:calc(14px + env(safe-area-inset-top)) 20px;font-size:21px;gap:9px;text-shadow:0 1px 8px #130a39}
+ #app.welcome .splash .brand img{width:32px;height:32px;border-radius:10px}
+ #app.welcome .appearance{top:calc(10px + env(safe-area-inset-top));right:16px;min-height:40px;width:40px;height:40px;background:#11121ac9;color:white;border-color:#ffffff50}
+ #app.welcome .dc-motto{inset:auto 20px 16px;font-size:clamp(22px,6vw,30px);letter-spacing:-.035em}
+ #app.welcome .dc-motto strong{display:block}
+ #app.welcome .splash:after{background:linear-gradient(180deg,#100b3a85,transparent 32%,transparent 50%,#100924ea)}
+ #app.welcome .login-area{padding:clamp(22px,4vh,42px) clamp(20px,6vw,44px) calc(12px + env(safe-area-inset-bottom));overflow:visible;flex:1 0 auto}
+ #app.welcome .login-area .stack{margin:0 auto}
+ #app.welcome .login-area .stack h1{font-size:32px;margin-bottom:4px}
+ #app.welcome .login-area .intro{font-size:15px;margin-bottom:20px}
+ #app.welcome .label-line{margin-top:12px}
+ #app.welcome .login-area .field{margin-top:6px}
+ #app.welcome .login-area .action{margin:22px 0 14px}
+ #app.welcome .switch .link{min-height:36px}
+ #app.welcome #forgot{min-height:30px}
+ #app.welcome #note:empty{display:none}
+}
+@media(max-width:739px) and (max-height:700px){
+ #app.welcome .splash{height:clamp(165px,30vh,205px)}
+ #app.welcome .login-area{padding-top:16px}
+ #app.welcome .login-area .intro{margin-bottom:12px}
+ #app.welcome .field input{height:46px}
+ #app.welcome .label-line{margin-top:8px}
+ #app.welcome .login-area .action{margin:16px 0 8px;height:48px}
+}
+@media(min-width:740px) and (max-height:540px){
+ #app.welcome{height:auto;min-height:100vh}
+ #app.welcome .login-area{padding-block:64px 20px}
+}
+
+</style>
 </head>
 <body>
 <main id="app"></main>
@@ -731,41 +808,87 @@ function show(name, html) { app.className = name; screen = name; track(name); ap
 function note(text) { if ($("note")) $("note").textContent = text; }
 function el(tag, cls, text) { const e = document.createElement(tag); e.className = cls; if (text) e.textContent = text; return e; }
 
-const logo = '<div class="logo">D</div>';
-function authScreen(mode = "in") {
-  const up = mode === "up";
-  show("auth", '<form class="stack" id="f">' + logo + '<h1>DomChat</h1><div class="tabs"><button type="button" id="tin">Log in</button><button type="button" id="tup">Create account</button></div>' +
-    '<input id="email" type="email" placeholder="Email" autocomplete="email" required>' +
-    '<input id="pass" type="password" placeholder="Password (6 or more)" minlength="6" autocomplete="' + (up ? "new" : "current") + '-password" required>' +
-    '<button>' + (up ? "Create my account" : "Log in") + '</button>' + (up ? "" : '<button type="button" class="plain" id="forgot">Forgot password?</button>') + '</form>');
-  const slogan=el("div","dc-web");app.querySelector("h1").after(slogan);social.tagline(slogan);
-  $(up ? "tup" : "tin").className = "on";
-  $("tin").onclick = () => authScreen("in");
-  $("tup").onclick = () => authScreen("up");
-  const home = location.origin + location.pathname;
-  $("f").onsubmit = async (e) => {
-    e.preventDefault();
-    const email = $("email").value.trim(), password = $("pass").value;
-    note("Please wait…");
-    if (!up) { const { error } = await db.auth.signInWithPassword({ email, password }); if (error) note("⚠️ " + error.message); return; }
-    const { data, error } = await db.auth.signUp({ email, password, options: { emailRedirectTo: home } });
-    if (error) note("⚠️ " + error.message); else if (!data.session) sent("Tap the link we sent to " + email + " to confirm your account, then log in.");
-  };
-  if (!up) $("forgot").onclick = async () => {
-    const email = $("email").value.trim();
-    if (!email) return note("⚠️ Type your email first.");
-    const { error } = await db.auth.resetPasswordForEmail(email, { redirectTo: home });
-    if (error) note("⚠️ " + error.message); else sent("Tap the reset link we sent to " + email + ".");
-  };
+const loginView=(()=>{
+const vectors={
+  mail:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/>',
+  lock:'<rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 018 0v3M12 15v2"/>',
+  eye:'<path d="M2 12Q12-3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+  hide:'<path d="m3 3 18 18M9 5a11 11 0 0113 7l-3 4M6 6l-4 6q5 9 14 6M10 10a3 3 0 004 4"/>',
+  next:'<path d="M4 12h16m-7-7 7 7-7 7"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',
+  moon:'<path d="M20 15.5A9 9 0 018.5 4a9 9 0 1011.5 11.5Z"/>',
+};
+function icon(id){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+vectors[id]+'</svg>'}
+function labelTool(b,key,name){b.innerHTML=icon(key);b.setAttribute("aria-label",name);b.title=name}
+function wireTheme(b){
+  function paint(){let dark=document.documentElement.dataset.theme==="dark";labelTool(b,dark?"sun":"moon",dark?"Use light mode":"Use dark mode")}
+  b.onclick=()=>{setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark");paint()};paint()
 }
+
+ function frame(){
+   const stack=app.querySelector(".stack"),hero=el("aside","splash"),area=el("section","login-area"),theme=el("button","appearance");
+   app.classList.add("welcome");
+   hero.innerHTML='<div class="brand"><img src="icon.png" alt="">DomChat</div>';
+   social.tagline(hero);
+   theme.type="button";wireTheme(theme);
+   stack.append($("note"));area.append(stack);app.append(hero,area,theme);
+ }
+ function render(mode="in",emailValue=""){
+  const siteHome=location.origin+location.pathname;
+  const up=mode==="up",reset=mode==="forgot";
+  const title=up?"Create account":reset?"Reset password":"Welcome back";
+  const blurb=up?"Join your friends on DomChat.":reset?"Enter your email to get a password reset link.":"Log in to your DomChat account.";
+  show("auth",'<form class="stack" id="f"><h1>'+title+'</h1><p class="intro">'+blurb+'</p>'+
+    '<label for="email">Email address</label><div class="field">'+icon("mail")+'<input id="email" type="email" placeholder="you@example.com" autocomplete="email" spellcheck="false" required></div>'+
+    (reset?"":'<div class="label-line"><label for="pass">Password</label>'+(up?"":'<button type="button" class="link" id="forgot">Forgot password?</button>')+
+    '</div><div class="field">'+icon("lock")+'<input id="pass" type="password" placeholder="'+(up?"At least 6 characters":"Enter your password")+'" minlength="6" autocomplete="'+(up?"new":"current")+'-password" required><button id="reveal" class="link" type="button"></button></div>')+
+    '<button class="action" type="submit" id="submit">'+(reset?"Send reset link":up?"Create account":"Log in")+icon("next")+'</button>'+
+    '<p class="switch">'+(reset?"":up?"Already have an account? ":"New to DomChat? ")+'<button class="link" type="button" id="'+(up||reset?"tin":"tup")+'">'+(reset?"Back to log in":up?"Log in":"Create account")+'</button></p></form>');
+  frame();
+  $("email").value=emailValue||"";
+  function go(next){authScreen(next,$("email").value)}
+  if($("tup"))$("tup").onclick=()=>go("up");
+  if($("tin"))$("tin").onclick=()=>go("in");
+  if($("forgot"))$("forgot").onclick=()=>go("forgot");
+  if(!reset){
+    labelTool($("reveal"),"eye","Show password");
+    $("reveal").onclick=()=>{
+      const hide=$("pass").type==="text";$("pass").type=hide?"password":"text";
+      labelTool($("reveal"),hide?"eye":"hide",hide?"Show password":"Hide password")
+    }
+  }
+  $("f").onsubmit=async e=>{
+    e.preventDefault();
+    const form=e.currentTarget,button=$("submit"),email=$("email").value.trim(),password=$("pass")?.value;
+    if(button.disabled)return;
+    if(!navigator.onLine)return note("Connect to the internet and try again.");
+    const label=button.innerHTML;button.disabled=true;button.textContent="Please wait…";note("");
+    form.querySelectorAll("button.link").forEach(b=>b.disabled=true);
+    try{
+      const {data,error}=await (reset?db.auth.resetPasswordForEmail(email,{redirectTo:siteHome}):
+        up?db.auth.signUp({email,password,options:{emailRedirectTo:siteHome}}):db.auth.signInWithPassword({email,password}));
+      if(!form.isConnected)return;
+      if(error){note(/fetch|network/i.test(error.message)?"Unable to reach DomChat. Check your connection and try again.":error.message);return}
+      if(reset)sent("If an account exists for "+email+", use the link in your email to reset your password.");
+      else if(up&&!data.session)sent("Confirm your account using the link sent to "+email+", then return here to log in.");
+    }catch{if(form.isConnected)note("We couldn't connect. Check your internet and try again.")}
+    finally{button.disabled=false;button.innerHTML=label;form.querySelectorAll("button.link").forEach(b=>b.disabled=false)}
+  }
+}
+
+ render.frame=frame;return render;
+})();
+function authScreen(mode,email){loginView(mode,email)}
+authScreen.frame=loginView.frame;
 function sent(text) {
   show("auth", '<div class="stack sent"><div class="big">📩</div><h1>Check your email</h1><p id="msg"></p><p>Look in Spam too.</p><button id="ok">Back to log in</button></div>');
-  $("msg").textContent = text;
+  authScreen.frame();$("msg").textContent = text;
   $("ok").onclick = () => authScreen("in");
 }
 
 function newPasswordScreen() {
   show("reset", '<form class="stack" id="f"><h1>New password</h1><input id="pass" type="password" minlength="6" autocomplete="new-password" required><button>Save password</button></form>');
+  authScreen.frame();
   $("f").onsubmit = async (e) => { e.preventDefault(); const { error } = await db.auth.updateUser({ password: $("pass").value }); if (error) note(error.message); else start(); };
 }
 
