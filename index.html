@@ -116,7 +116,7 @@ function battleEntry(group){
     btn.textContent="Battle";
     $("leave").before(btn);
   }else{
-    btn.innerHTML="<span><strong>Dom Battles</strong><small>Pulse · Daily squad challenge</small></span><b>Play →</b>";
+    btn.innerHTML="<span><strong>Dom Battles</strong><small>Pulse · Music · Knowledge</small></span><b>Play →</b>";
     if(screen==="games")$("list").prepend(btn);
     else $("f").after(btn);
   }
@@ -145,9 +145,106 @@ function openBattle(group,trigger){
   function action(label,fn,cls="line"){
     const b=el("button",cls,label);b.onclick=fn;stage.append(b);return b;
   }
+  const questions={
+ Music:[
+ ["How many beats are in a bar of 4/4?","4","3","6"],
+ ["What does BPM measure?","Tempo","Volume","Pitch"],
+ ["Which instrument has 88 keys in its standard full size?","Piano","Trumpet","Cello"],
+ ["What is a song’s recurring section called?","Chorus","Intro","Outro"],
+ ["Which marking means gradually louder?","Crescendo","Forte","Legato"],
+ ["Which instrument usually has six strings?","Guitar","Violin","Cello"],
+ ["What does a DJ use to match the tempo of two tracks?","Beatmatching","Reverb","Panning"],
+ ["Which word means singing without instruments?","A cappella","Solo","Duet"],
+ ["What repeats a sound after a short interval?","Delay","Compression","Equalisation"],
+ ["What do the letters EP stand for in music releases?","Extended play","Extra pitch","Electronic piano"],
+ ["Which clef is often used for low notes?","Bass","Treble","Alto"],
+ ["Which is the lowest adult singing voice here?","Bass","Tenor","Soprano"],
+ ["Which instrument is played with a bow?","Violin","Tuba","Flute"],
+ ["Which direction does a sharp move a note?","Up a semitone","Down a semitone","Up an octave"],
+ ["How many people perform in a trio?","Three","Two","Four"]
+ ],
+ Knowledge:[
+ ["What is the capital of Zambia?","Lusaka","Kitwe","Ndola"],
+ ["Which river flows over Victoria Falls?","Zambezi","Nile","Congo"],
+ ["Which metal gives the Copperbelt its name?","Copper","Iron","Gold"],
+ ["What is Zambia’s currency?","Kwacha","Rand","Shilling"],
+ ["Which planet is closest to the Sun?","Mercury","Venus","Mars"],
+ ["Which gas do plants absorb for photosynthesis?","Carbon dioxide","Oxygen","Helium"],
+ ["What is 15% of 200?","30","15","45"],
+ ["Which is the largest ocean?","Pacific","Indian","Atlantic"],
+ ["How many sides does a hexagon have?","Six","Seven","Eight"],
+ ["Which is a prime number?","17","21","27"],
+ ["What is the chemical symbol for copper?","Cu","Co","Cr"],
+ ["How many players start on each side in standard football?","11","9","12"],
+ ["What is the largest land animal?","African bush elephant","Hippo","Giraffe"],
+ ["Which country borders Zambia?","Malawi","Ghana","Kenya"],
+ ["What is 7 × 8?","56","54","64"]
+ ]};
+ function quiz(kind,g){
+   const date=today(),seed=Math.floor(Date.parse(date)/86400000),pool=questions[kind];
+   let index=0,total=0;
+   function ask(){
+     const [q,right,b,c]=pool[(seed*2+index*7)%pool.length];
+     stage.replaceChildren(el("p","",kind+" · "+(index+1)+" / 5"),el("h3","",q));
+     const opts=[right,b,c],offset=(seed+index*index+index+Math.floor(seed/(index+1)))%3;
+     for(let i=0;i<3;i++){
+       const answer=opts[(i+offset)%3];
+       action(answer,()=>{
+         if(answer===right)total+=100;
+         stage.replaceChildren(el("p","",q),el("h3","",answer===right?"Correct!":"Answer · "+right),el("output","",total+" / 500"));
+         index++;
+         action(index===5?"Show result":"Next question",index===5?finish:ask,"primary").focus();
+       });
+     }
+     stage.querySelector("button").focus();
+   }
+   function finish(){
+     const reward=dayReward(kind,date);
+     stage.replaceChildren(el("p","",kind+" · Round complete"),el("output","",total+" / 500"));
+     if(reward)stage.append(el("p","",reward));
+     if(g){
+       const msg=el("p","","This posts a score message in your group chat.");stage.append(msg);
+       const send=action("Post to "+g.name,async()=>{
+         if(!alive()||send.disabled)return;
+         if(today()!==date){msg.textContent="Play today’s round first.";return}
+         send.disabled=true;
+         const body="⚡ "+kind+" "+date+" · "+total+"/500 · Beat my score!";
+         const {error}=await db.from("group_messages").insert({group_id:g.id,body});
+         if(!send.isConnected)return;
+         if(error){send.disabled=false;msg.textContent="Score not posted. Retry.";return}
+         if(screen==="group"&&room===g.id)loadGroup();
+         board(g,kind);
+       },"primary");
+     }
+     action("Play again",()=>quiz(kind,g));action("Back",()=>g?board(g,kind):lobby());
+   }
+   ask();
+ }
+ function dayReward(kind,date){
+   return today()===date&&social.earn(kind)?"+10 Dom Coins · +10 XP":"";
+ }
+ function mic(g){
+   const prompts=["Four bars about your town","Finish this line: The last bus left…","Make a crowd chant for your squad","Two lines about the rains","Write a hook about home","A rhyme about the weekend"];
+   const prompt=prompts[Math.floor(Date.now()/300000)%prompts.length];
+   stage.replaceChildren(el("h3","","Live word jam"),el("p","",g.name+" · Everyone gets the same prompt for five minutes."),el("h3","",prompt));
+   const info=el("p","","Post the prompt in the group and trade lines in live text chat.");stage.append(info);
+   const start=action("Post prompt to "+g.name,async()=>{
+     if(!alive()||start.disabled)return;
+     start.disabled=true;
+     const {error}=await db.from("group_messages").insert({group_id:g.id,body:"🎤 Word jam · "+prompt+" · Reply with your line!"});
+     if(!start.isConnected)return;
+     if(error){info.textContent="Could not post. Try again.";start.disabled=false;return}
+     close.click();
+     if(screen==="group"&&room===g.id)loadGroup();else groupScreen(g);
+   },"primary");
+   action("Back",()=>board(g));
+ }
+
+
   async function lobby(){
     stage.innerHTML="<p>Hit the mint zone five times. Play solo or choose a group as your squad.</p>";
     action("Practice solo",()=>play(null),"primary");
+    action("Music quiz",()=>quiz("Music",null));action("General knowledge",()=>quiz("Knowledge",null));
     action("+ Create a squad",()=>{close.click();newGroup()});
     const status=el("p","","Loading squads…");stage.append(status);
     const {data,error}=await db.from("groups").select("id,name").order("id",{ascending:false});
@@ -155,14 +252,16 @@ function openBattle(group,trigger){
     status.textContent=error?"Could not load squads. Try again later.":data.length?"Your squads":"Create a group with friends to compete.";
     for(const g of data||[])action(g.name,()=>board(g));
   }
-  async function board(g){
-    const day=today(), prefix="⚡ Pulse "+day+" · ";
+  async function board(g,kind="Pulse"){
+    const day=today(), prefix="⚡ "+kind+" "+day+" · ";
     stage.replaceChildren(el("p","",g.name+" · "+day));
-    action("Play for this squad",()=>play(g),"primary");
+    action("Play "+kind,()=>kind==="Pulse"?play(g):quiz(kind,g),"primary");
+    for(const type of ["Pulse","Music","Knowledge"])if(type!==kind)action(type+" leaderboard",()=>board(g,type));
+    action("Live word jam",()=>mic(g));
     const rank=el("div","");
     stage.append(el("p","","Daily bests · Resets at midnight in Zambia"),rank);
     rank.textContent="Loading scores…";
-    action("Refresh scores",()=>board(g));
+    action("Refresh scores",()=>board(g,kind));
     action("All squads",lobby);
     const start=Date.parse(day)-7200000;
     const {data,error}=await db.from("group_messages").select("sender,body,profiles!group_messages_sender_fkey(username)").eq("group_id",g.id).gte("created_at",new Date(start).toISOString()).lt("created_at",new Date(start+86400000).toISOString()).like("body",prefix+"%").order("id",{ascending:false}).limit(1000);
@@ -171,17 +270,18 @@ function openBattle(group,trigger){
     const best=new Map();
     for(const m of data){
       if(!m.body?.startsWith(prefix))continue;
-      const match=/^(\d{1,3})\/500 · Beat my score!$/.exec(m.body.slice(prefix.length));
+      const match=/^(\d{1,3})\/500 · Beat my score!(?: · (Copper|Emerald))?$/.exec(m.body.slice(prefix.length));
       if(!match||+match[1]>500)continue;
       const score=+match[1];
-      if(!best.has(m.sender)||best.get(m.sender).score<score)best.set(m.sender,{name:m.sender===owner?"You":"@"+(m.profiles?.username||"player"),score});
+      if(!best.has(m.sender)||best.get(m.sender).score<score)best.set(m.sender,{team:match[2],name:m.sender===owner?"You":"@"+(m.profiles?.username||"player"),score});
     }
     rank.textContent=best.size?"":"Be the first to post a score today.";
+    if(kind==="Pulse"){const scores={Copper:0,Emerald:0};for(const x of best.values())if(x.team)scores[x.team]+=x.score;rank.prepend(el("p","","Copper "+scores.Copper+"  /  Emerald "+scores.Emerald+" · Each player’s best counts."))}
     let place=0,previous=-1;
-    [...best.values()].sort((a,b)=>b.score-a.score).forEach(({name,score},i)=>{
+    [...best.values()].sort((a,b)=>b.score-a.score).forEach(({name,score,team},i)=>{
       if(score!==previous)place=i+1;
       previous=score;
-      const line=el("div","line");line.append(el("span","","#"+place+"  "+name),el("b","",score+" / 500"));rank.append(line);
+      const line=el("div","line");line.append(el("span","","#"+place+"  "+name+(team?" · "+team:"")),el("b","",score+" / 500"));rank.append(line);
     });
   }
   function play(g){
@@ -210,14 +310,16 @@ function openBattle(group,trigger){
       hint.textContent="+"+hit+" points"+(hit>=95?" · Bullseye!":"");
       if(round<5)return next();
       stage.replaceChildren(el("p","",g?g.name:"Practice complete"),points,el("p","",hits.join("  +  ")));
+      const bonus=dayReward("Pulse",day);if(bonus)stage.append(el("p","",bonus));
       if(g){
+        const team=el("select","");team.setAttribute("aria-label","Choose team");team.style.cssText="width:100%;padding:10px;border-radius:12px;font-size:16px";for(const t of ["Solo","Copper","Emerald"])team.append(new Option(t,t));stage.append(el("p","","Choose your side for this score"),team);
         const status=el("p","","Only posted scores appear in the group chat and leaderboard.");
         stage.append(status);
         const post=action("Post score to "+g.name,async()=>{
           if(!alive()||post.disabled)return;
           if(today()!==day){status.textContent="A new day has started. Play again.";return}
           post.disabled=true;
-          const body="⚡ Pulse "+day+" · "+total+"/500 · Beat my score!";
+          const body="⚡ Pulse "+day+" · "+total+"/500 · Beat my score!"+(team.value==="Solo"?"":" · "+team.value);
           const {error}=await db.from("group_messages").insert({group_id:g.id,body});
           if(!post.isConnected)return;
           if(error){post.disabled=false;status.textContent="Could not post. Check your connection and retry.";return}
@@ -234,6 +336,345 @@ function openBattle(group,trigger){
 }
 </script>
 
+<style>
+.sc-row{display:flex;gap:8px;align-items:center;overflow:auto;scrollbar-width:none;padding:8px 2px;flex:none}
+.sc-row::-webkit-scrollbar{display:none}
+#app .sc-row button,#app button.sc-quiet{background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:20px;flex:none;padding:8px 13px;min-height:36px;font-size:13px;white-space:nowrap}
+#app .sc-row button[aria-pressed=true],#app button.sc-selected{background:#6842db;color:white;border-color:transparent}
+#app #sc-tabs{padding:7px 12px;border-bottom:1px solid var(--line);background:var(--bg2)}
+#app .sc-tools{display:flex;gap:6px;align-items:center}
+#app .sc-tools button{padding:6px 10px;min-height:34px;font-size:13px;border-radius:18px}
+#app .sc-tools .gold{color:#ffe5a1;background:#322348}
+#app .sc-tools .alert{color:var(--ink);background:var(--soft);border:1px solid var(--line)}
+#app .sc-tools .unread{background:#c23363;color:white}
+#app .sc-banner{margin:8px 10px 12px;padding:18px;border-radius:22px;position:relative;isolation:isolate;overflow:hidden;color:white;background:linear-gradient(116deg,#161233,#42318b 70%,#7840bd)}
+.sc-banner:after{content:"";width:180px;height:180px;border:22px solid #ab89ff47;border-radius:50%;position:absolute;right:-62px;top:-52px;box-shadow:0 0 0 14px #68ffdc24,0 0 0 35px #bc83ff28;z-index:-1}
+#app .sc-banner h2{font-weight:800;font-size:24px;color:white;letter-spacing:-.6px;margin:4px 0}
+#app .sc-banner small{letter-spacing:1.6px;font-size:11px;font-weight:800;color:#88ffda}
+#app .sc-banner p{font-size:14px;color:#edeaff;max-width:30em;margin:4px 0 14px}
+#app .sc-banner button{background:#84ffde;color:#191338;border-radius:20px;padding:10px 16px;min-height:38px}
+#app .sc-banner button+button{margin-left:6px;background:#ffffff26;color:white}
+#app.home .pulse-entry{margin:8px 10px 10px;width:calc(100% - 20px);max-width:none}
+#app .pulse-entry{isolation:isolate;position:relative;overflow:hidden;min-height:104px;padding:20px 22px}
+#app .pulse-entry:before{content:"";position:absolute;z-index:-1;inset:-65px -8% -65px 38%;opacity:.62;background:repeating-radial-gradient(ellipse at 52% 84%,transparent 0 11px,#a48aff6b 12px 13px,transparent 14px 19px);transform:rotate(-22deg)}
+#app .pulse-entry strong{font-size:23px;letter-spacing:-.65px;line-height:1.4}
+#app .pulse-entry small{color:#e3dfff;font-size:13px}
+#app .pulse-entry b{white-space:nowrap;box-shadow:0 0 25px #40ffcd39}
+#app .sc-scenes button:has(i){color:var(--blue)}
+#app .sc-scenes .av{width:48px;height:48px}
+#app .sc-scenes button:has(.av){border-left:1px solid transparent}
+#app .sc-modal{position:fixed;inset:0;z-index:10010;display:flex;align-items:center;justify-content:center;background:#0b081cba;padding:14px;backdrop-filter:blur(8px)}
+#app .sc-sheet{width:min(100%,450px);max-height:94%;overflow:auto;overscroll-behavior:contain;border-radius:24px;border:1px solid var(--line);padding:20px;background:var(--card);color:var(--ink);overflow-wrap:anywhere;box-shadow:0 18px 70px #0005}
+#app .sc-sheet h2{color:var(--ink);font-size:22px;margin:3px 0 16px}
+#app .sc-sheet p,#app .sc-caption{color:var(--dim);font-size:14px;margin:12px 2px;line-height:1.45}
+#app .sc-sheet .sc-close{float:right;min-width:36px;padding:0;font-size:22px}
+#app .sc-sheet input,#app .sc-sheet select{border:1px solid var(--line);padding:10px;border-radius:12px;background:var(--soft);color:var(--ink);display:block;font-size:16px;width:100%;margin:10px 0}
+#app .sc-sheet .sc-wide{display:block;width:100%;margin:10px 0}
+#app .sc-sheet img:not(.avatar),#app .sc-sheet video{max-height:45vh;max-width:100%;display:block;margin:auto;border-radius:15px}
+#app .sc-sheet .avatar,#app .sc-portrait{width:72px;height:72px;object-fit:cover;border-radius:50%}
+#app .sc-portrait{display:grid;place-items:center;background:#5934c6;color:white;font-size:28px}
+#app .sc-halo{outline:3px solid #9762ff;outline-offset:3px;animation:sc-glow 3s ease-in-out infinite alternate}
+@keyframes sc-glow{to{outline-color:#0ebf9c;box-shadow:0 0 18px #37eacb66}}
+@media(prefers-reduced-motion:reduce){#app .sc-halo{animation:none}}
+#app button.sc-author{background:none;color:var(--ink);font-weight:750;min-height:30px;padding:0;text-align:left;white-space:normal}
+#app .sc-badge{display:inline-block;background:#7654e81a;color:var(--blue);padding:3px 7px;border-radius:10px;font-size:11px;font-weight:700;margin:0 5px}
+#app .sc-scenes{padding:12px;gap:12px}
+#app .sc-scenes button{display:grid;justify-items:center;gap:8px;background:none;border:none;padding:5px 0;width:72px;overflow:hidden;font-size:12px}
+#app .sc-scenes span{max-width:72px;overflow:hidden;text-overflow:ellipsis}
+#app .sc-scenes i{font-style:normal;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:linear-gradient(145deg,#8b45ed,#343091);outline:2px solid #ac6dff;outline-offset:2px;color:white;font-weight:800;font-size:20px}
+#app .sc-scenes .seen i{outline-color:var(--line)}
+#app .sc-reactions{padding:5px 0}
+#app .sc-reactions button{font-size:15px;padding:5px 10px;min-height:32px}
+#app .sc-reactions button:disabled{opacity:.65}
+#app .sc-caption{padding:0 12px}
+#app .sc-progress{height:8px;background:#ffffff30;overflow:hidden;border-radius:8px;margin:12px 0}
+.sc-progress div{height:100%;background:#68ffdc}
+#app[data-frame=ember] .sc-banner,#app[data-frame=ember] .pulse-entry{background:linear-gradient(120deg,#300f32,#ad392f 95%)}
+#app[data-frame=forest] .sc-banner,#app[data-frame=forest] .pulse-entry{background:linear-gradient(120deg,#082b38,#007261)}
+@media(max-width:540px){
+ #app .pulse-entry{min-height:82px;padding:12px}
+ #app .pulse-entry strong{font-size:19px}
+ #app .pulse-entry small{font-size:11px}
+ #app .pulse-entry b{font-size:13px;padding:9px 12px}
+ #app.home header{gap:5px;padding:8px;min-height:54px}
+ #app.home header h1{font-size:19px}
+ #app .sc-tools{gap:4px}
+ #app .sc-tools button{font-size:12px;padding:6px 8px}
+ #app.home .sc-tools .alert{min-width:34px}
+ #app .sc-banner{padding:16px;margin-inline:3px}
+ #app .sc-banner h2{font-size:22px}
+ #app.home .pulse-entry{margin-inline:3px;width:calc(100% - 6px)}
+ #app .sc-sheet{padding:15px}
+ #app.home #f{padding:8px}
+ #app .sc-banner button{font-size:13px;padding:9px 11px}
+}
+
+</style>
+<script>
+const social=(()=>{
+ const contests={
+   Football:["Match predictions","Name the teams and predict the final score before kick-off. Compare picks after the game.","Team A 2–1 Team B"],
+   Music:["Music corner","Share an original hook or recommend a track for the weekend.","My pick is…"],
+   Meme:["Meme league","Make us laugh with your best original meme.","Write a caption…","image"],
+   Photo:["Through your lens","Show a little detail of life in your neighbourhood. Ask before posting someone’s photo.","Where was this taken?","image"],
+   Rap:["Open mic","Post four original bars or a performance up to 30 seconds. Let the crowd vote.","Drop your bars…"],
+   Zambia:["Zambia today","Share a local saying, a small win or something happening in your town.","What’s happening?"]
+ };
+ const tabs=["Home","Stories","Following",...Object.keys(contests)];
+ const emojis=["🔥","😂","👏","❤️"];
+ const creatorPrefix="✦ Creator · ";
+ let entry,mode="Home",profile=null, alerts=[],account=null,version=0;
+ const day=()=>new Date(Date.now()+7200000).toISOString().slice(0,10);
+ function state(){
+   let v={};
+   try{v=JSON.parse(localStorage.getItem("dom.social."+me)||"{}")}catch{}
+   return {coins:0,xp:0,earned:[],owned:[],following:[],seen:[],frame:"violet",...v};
+ }
+ function save(v){
+   try{localStorage.setItem("dom.social."+me,JSON.stringify(v));update();return true}
+   catch{note("Storage unavailable. Your progress could not be saved.");return false}
+ }
+ function update(){
+   const s=state();app.dataset.frame=s.frame;
+   if($("sc-coins"))$("sc-coins").textContent="◈ "+s.coins;
+   if($("sc-alerts")){
+     $("sc-alerts").textContent=alerts.length?"Alerts "+alerts.length:"Alerts";
+     $("sc-alerts").classList.toggle("unread",!!alerts.length);
+   }
+ }
+ function earn(key){
+   const v=state(),id=day()+key;
+   if(v.earned.includes(id))return false;
+   v.earned=[...v.earned.slice(-30),id];v.coins+=10;v.xp+=10;return save(v);
+ }
+ function notify(text){
+   if(!me||me!==account)return;
+   alerts.unshift({text,time:new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})});
+   alerts=alerts.slice(0,20);update();
+ }
+ function btn(text,run,cls=""){
+   const b=el("button",cls,text);b.type="button";b.onclick=run;return b;
+ }
+ function modal(title){
+   $("sc-modal")?.remove();
+   const before=document.activeElement,layer=el("div","sc-modal"),sheet=el("section","sc-sheet");
+   layer.id="sc-modal";sheet.setAttribute("role","dialog");sheet.setAttribute("aria-modal","true");sheet.setAttribute("aria-label",title);
+   const close=()=>{layer.remove();if(before?.isConnected)before.focus()};
+   const x=btn("×",close,"sc-quiet sc-close");x.setAttribute("aria-label","Close");
+   sheet.append(x,el("h2","",title));layer.append(sheet);app.append(layer);x.focus();
+   layer.onclick=e=>{if(e.target===layer)close()};
+   layer.onkeydown=e=>{
+     e.stopPropagation();
+     if(e.key==="Escape")close();
+     if(e.key==="Tab"){
+       const items=sheet.querySelectorAll("button:not(:disabled),input,select,video"),last=items[items.length-1];
+       if(e.shiftKey&&e.target===x){e.preventDefault();last.focus()}
+       else if(!e.shiftKey&&e.target===last){e.preventDefault();x.focus()}
+     }
+   };
+   return {sheet,close};
+ }
+ function wallet(){
+   const {sheet}=modal("Dom Coins"),s=state();
+   const card=el("div","sc-banner");
+   card.append(el("small","","LEVEL "+(1+Math.floor(s.xp/50))),el("h2","","◈ "+s.coins+" coins"));
+   const progress=el("div","sc-progress"),bar=el("div","");
+   bar.style.width=(s.xp%50)*2+"%";progress.append(bar);
+   card.append(progress,el("p","",(50-s.xp%50)+" XP to the next level"));sheet.append(card);
+   sheet.append(el("p","","Earn 10 coins and 10 XP for each daily game you complete, once per game. Free rewards on this device only. No cash value."));
+   for(const [id,label,cost] of [["violet","Violet",0],["forest","Kafue green",20],["ember","Sunset",30]]){
+     const price=s.owned.includes(id)?0:cost;
+     const b=btn(label+(s.frame===id?" · Active":price?" · ◈ "+price:" · Use"),()=>{
+       if(s.coins<price)return;
+       s.coins-=price;if(price)s.owned.push(id);s.frame=id;
+       if(save(s))wallet();
+     },"sc-wide");b.disabled=s.frame===id||s.coins<price;sheet.append(b);
+   }
+ }
+ function activity(){
+   const {sheet}=modal("Activity");
+   if(!alerts.length)sheet.append(el("p","","No new alerts. Messages and friend requests appear here while DomChat is open."));
+   for(const a of alerts)sheet.append(el("p","",a.time+" · "+a.text));
+   alerts=[];update();
+   sheet.append(btn("View chats",chatsScreen,"sc-wide"));
+ }
+ function tools(){
+   const row=el("div","sc-tools"),coins=btn("",wallet,"gold"),bell=btn("",activity,"alert");
+   coins.id="sc-coins";coins.title="Dom Coins and levels";bell.id="sc-alerts";
+   row.append(coins,bell);app.querySelector("header h1").after(row);update();
+ }
+ function init(p){
+   if(account!==me){alerts=[];mode="Home";account=me}
+   profile=p;update();
+ }
+ function signout(){account=null;alerts=[];profile=null;mode="Home";version++}
+ function share(p){
+   if(!p?.username)return;
+   const url="https://wisekunda21.github.io/domchat/?add="+encodeURIComponent(p.username);
+   const {sheet}=modal("Invite friends");
+   const field=el("input","");field.readOnly=true;field.value=url;field.setAttribute("aria-label","Friend link");
+   const msg=el("p","","Friends can open Chats and tap Add friend after signing in.");
+   sheet.append(field,btn("Copy link",async()=>{
+     try{await navigator.clipboard.writeText(url);msg.textContent="Link copied."}catch{field.focus();field.select();msg.textContent="Select Copy to share this link."}
+   },"sc-wide"),msg);
+   if(navigator.share)sheet.append(btn("Share",async()=>{try{await navigator.share({title:"DomChat",text:"Join me on DomChat",url})}catch(e){if(e.name!=="AbortError")msg.textContent="Use Copy link instead."}},"sc-wide"));
+ }
+ function member(id,p){
+   const {sheet,close}=modal("@"+p.username);
+   const avatar=p.avatar?.startsWith("data:image/jpeg;base64,")?el("img","avatar sc-halo"):el("div","sc-portrait sc-halo",p.username[0].toUpperCase());
+   if(avatar.tagName==="IMG"){avatar.src=p.avatar;avatar.alt=p.username}
+   sheet.append(avatar);
+   if(p.bio?.startsWith(creatorPrefix))sheet.append(el("p","","✦ Creator"));
+   if(p.bio)sheet.append(el("p","",p.bio.replace(/^✦ Creator · /,"")));
+   if(id===me){sheet.append(btn("Edit profile",meScreen,"sc-wide"));return}
+   const followed=state().following.includes(id);
+   sheet.append(btn(followed?"Unfollow":"Follow",()=>{
+     const v=state();v.following=followed?v.following.filter(x=>x!==id):[...v.following,id];
+     if(save(v)){close();loadFeed()}
+   },"sc-wide"),el("p","","Following filters recent posts on this device. It does not send a friend request."));
+ }
+ function creator(){
+   tools();
+   const row=el("div","sc-row");
+   if(location.hostname==="wisekunda21.github.io"&&!navigator.standalone&&!matchMedia("(display-mode: standalone)").matches){
+     row.append(btn("Install on phone",()=>{
+       const {sheet}=modal("DomChat on your phone");
+       sheet.append(el("h3","","iPhone · Safari"),el("p","","Open the site in Safari, tap Share, then Add to Home Screen. Turn on Open as Web App if available and tap Add."),
+         el("h3","","Android · Chrome"),el("p","","Open the site in Chrome, open the ⋮ menu and choose Add to Home screen, then Install if available."),
+         el("p","","Sign in from the new icon. Device-only coins, themes and follows may be separate from the browser."));
+     }));
+   }
+   row.append(btn("My creator profile",async()=>{
+     const {sheet}=modal("Creator profile"),info=el("p","","Loading…");sheet.append(info);
+     const {data:p,error}=await db.from("profiles").select("*").eq("id",me).single();
+     if(!sheet.isConnected)return;
+     if(error||!p){info.textContent="Could not load profile.";return}
+     const on=p.bio?.startsWith(creatorPrefix);
+     info.textContent=on?"Your creator label is visible on your posts.":"Add a creator label to your public bio. This is a self-selected profile type.";
+     const toggle=btn(on?"Remove creator label":"Enable creator label",async()=>{
+       const bio=on?p.bio.slice(creatorPrefix.length):creatorPrefix+(p.bio||"");
+       if(bio.length>160){info.textContent="Shorten your bio to "+(160-creatorPrefix.length)+" characters first.";return}
+       toggle.disabled=true;
+       const {error}=await db.from("profiles").update({bio}).eq("id",me);
+       if(!sheet.isConnected)return;
+       if(error){info.textContent=error.message;toggle.disabled=false;return}
+       profile={...p,bio};meScreen();
+     },"sc-wide");
+     sheet.append(toggle,btn("Preview profile",()=>member(me,p),"sc-wide"));
+   }),btn("Coins & themes",wallet));
+   $("list").prepend(row);
+ }
+ function startHome(){
+   entry=app.querySelector(".pulse-entry");
+   tools();
+   const nav=el("div","sc-row");nav.id="sc-tabs";nav.setAttribute("aria-label","Explore DomChat");
+   for(const name of tabs)nav.append(btn(name,()=>switchMode(name)));
+   if(!$("invite"))nav.append(btn("Invite friends",()=>share(profile)));
+   $("f").before(nav);paintMode();
+ }
+ function switchMode(name){
+   if(($("t").value||$("file").files.length)&&mode!==name){note("Finish or clear your post before switching topics.");return}
+   mode=name;paintMode();loadFeed();
+ }
+ function paintMode(){
+   const topic=contests[mode];
+   $("sc-tabs").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.textContent===mode)));
+   $("t").placeholder=topic?topic[2]:mode==="Stories"?"Share a story…":"What is happening?";
+   $("t").maxLength=500-prefix().length;
+   $("f").querySelector("button").textContent=mode==="Stories"?"Share":"Post";
+   $("sc-info")?.remove();
+   if(mode==="Stories")$("f").before(Object.assign(el("p","sc-caption","Stories feature your post for 24 hours. It stays in the feed until you delete it."),{id:"sc-info"}));
+ }
+ function prefix(){return contests[mode]||mode==="Stories"?"#"+mode+" ":""}
+ function validate(file){
+   if(contests[mode]?.[3]==="image"&&!file?.type.startsWith("image/"))return "Attach a photo for this challenge.";
+   return "";
+ }
+ function query(q){
+   if(contests[mode]||mode==="Stories")q=q.like("body",prefix()+"%");
+   if(mode==="Stories")q=q.gte("created_at",new Date(Date.now()-86400000).toISOString());
+   if(mode==="Following")q=q.in("author",state().following.length?state().following:[me]);
+   return q.order("id",{ascending:false}).limit(40);
+ }
+ function decorate(list,posts){
+   if(mode==="Home"){
+     if(entry)list.append(entry);
+     const rail=el("div","sc-row sc-scenes"),add=btn("",()=>switchMode("Stories"));
+     add.append(el("i","","+"),el("span","","Story"));rail.append(add);
+     const visited=state().seen;
+     for(const post of posts.filter(p=>p.body?.startsWith("#Stories ")&&Date.now()-Date.parse(p.created_at)<86400000)){
+       const name=post.profiles.username;
+       const b=btn("",()=>story(post),visited.includes(post.id)?"seen":"");
+       b.title="Story by @"+name;
+       b.append(el("i","",name[0].toUpperCase()),el("span","",name));rail.append(b);
+     }
+     if(!$("invite")){
+       const invite=btn("",()=>share(profile));
+       invite.append(el("i","","↗"),el("span","","Invite"));rail.append(invite);
+     }
+     list.append(rail);
+   }else if(contests[mode]){
+     const [title,desc]=contests[mode],card=el("div","sc-banner");
+     card.append(el("small","","DOM COMMUNITIES  /  "+mode.toUpperCase()),el("h2","",title),el("p","",desc+" Hearts rank the latest 40 entries."));
+     const sorted=posts.slice().sort((a,b)=>b.likes.length-a.likes.length);
+     if(sorted[0]?.likes.length)card.append(el("p","","Top pick · @"+sorted[0].profiles.username+"   ♥ "+sorted[0].likes.length));
+     card.append(btn("Add entry",()=>$("t").focus()),btn("Top votes",()=>{
+       const cards=[...list.querySelectorAll(".post")];cards.sort((a,b)=>+b.dataset.votes- +a.dataset.votes).forEach(c=>list.append(c));
+     }));list.append(card);
+   }else if(mode==="Following"&&!state().following.length){
+     list.append(el("p","sc-caption","Tap a name on Home and choose Follow to see their posts here."));
+   }
+ }
+ function react(post){
+   const row=el("div","sc-row sc-reactions");
+   for(const icon of emojis){
+     const matching=post.comments.filter(c=>c.body===icon);
+     let mine=matching.find(c=>c.author===me);
+     const b=btn("",async()=>{
+       b.disabled=true;
+       const owner=me;
+       const {error}=mine?await db.from("comments").delete().match({id:mine.id,author:owner}):await db.from("comments").insert({post_id:post.id,body:icon});
+       if(!row.isConnected)return;
+       if(error){b.disabled=false;b.title=error.message;b.textContent="Retry "+icon;return}
+       b.textContent=icon+" "+(matching.length+(mine?-1:1));b.setAttribute("aria-pressed",String(!mine));
+       if(!$("sc-modal"))loadFeed();else{row.querySelectorAll("button").forEach(x=>x.disabled=true);row.after(el("p","","Reaction updated."));loadFeed()}
+     });
+     b.textContent=icon+(matching.length?" "+matching.length:"");b.setAttribute("aria-pressed",String(!!mine));b.title="React with "+icon+" as a comment";row.append(b);
+   }
+   return row;
+ }
+ function story(post){
+   const {sheet}=modal("@"+post.profiles.username),v=state();v.seen=[...v.seen.slice(-99),post.id];save(v);
+   const card=el("div","sc-banner");
+   card.append(el("small","","STORY"),el("h2","",post.body.slice(9)));
+   sheet.append(card);
+   const media=$("post-"+post.id)?.querySelector("video,img");
+   if(media)sheet.append(media.cloneNode(true));
+   sheet.append(el("p","","Reactions appear as comments on the original post."),react(post));
+ }
+ function enhance(post,card,main,box){
+   card.id="post-"+post.id;card.dataset.votes=post.likes.length;
+   const p=post.profiles;
+   main.firstElementChild.replaceWith(btn(p.username,()=>member(post.author,p),"sc-author"));
+   if(p.bio?.startsWith(creatorPrefix))main.firstElementChild.after(el("span","sc-badge","✦ Creator"));
+   const avatar=card.querySelector(".av");
+   if(avatar&&p.avatar?.startsWith("data:image/jpeg;base64,")){
+     avatar.style.backgroundImage='url("'+p.avatar.replace(/[^a-z0-9+:;,/=]/gi,"")+'")';avatar.style.backgroundSize="cover";avatar.textContent="";
+   }
+   if(avatar&&p.bio?.startsWith(creatorPrefix))avatar.classList.add("sc-halo");
+   const toggle=btn("React",()=>{
+     const old=main.querySelector(".sc-reactions");
+     if(old)old.remove();else box.before(react(post));
+   },"like");box.before(toggle);
+ }
+ return {init,signout,startHome,creator,notify,earn,query,prefix,validate,decorate,enhance,
+   ticket:()=>++version,current:n=>n===version,
+   visible:posts=>mode==="Following"&&!state().following.length?[]:posts,
+   reset:()=>{mode="Home"}};
+})();
+
+
+</script>
 </head>
 <body>
 <main id="app"></main>
@@ -288,15 +729,16 @@ function newPasswordScreen() {
   $("f").onsubmit = async (e) => { e.preventDefault(); const { error } = await db.auth.updateUser({ password: $("pass").value }); if (error) note(error.message); else start(); };
 }
 
+let sessionShortcut=false;
 async function start() {
   const { data, error } = await db.from("profiles").select("*").eq("id", me).maybeSingle();
   if (error) { show("error", "<h1>DomChat</h1>"); return note("Could not load: " + error.message); }
-  if (data) return homeScreen();
+  if(data){social.init(data);if(!sessionShortcut){sessionShortcut=true;const route=new URLSearchParams(location.search).get("go");if(route==="games")return gamesScreen();if(route==="chats")return chatsScreen()}return homeScreen();}
   show("name", '<form class="stack" id="f"><h1>Pick a username</h1><input id="u" autocapitalize="none" pattern="[a-z0-9_]{3,20}" placeholder="small letters, numbers, _" required><button>Save username</button></form>');
   $("f").onsubmit = async (e) => {
     e.preventDefault();
     const { error } = await db.from("profiles").insert({ id: me, username: $("u").value });
-    if (error) note(error.code === "23505" ? "That username is taken." : error.message); else homeScreen();
+    if (error) note(error.code === "23505" ? "That username is taken." : error.message); else start();
   };
 }
 
@@ -311,18 +753,20 @@ function page(name, html) {
 }
 function homeScreen() {
   page("home", '<header><h1>DomChat</h1>' + themeButton + '</header><form id="f"><input id="t" placeholder="What is happening?" maxlength="500"><label class="pick" aria-label="Add photo or video"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.500"/></svg><input id="file" type="file" accept="image/*,video/*" hidden></label><button>Post</button></form><div id="list"></div>');
-  battleEntry();
+  battleEntry();social.startHome();
   $("theme").onclick = () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
   $("f").onsubmit = async (e) => {
     e.preventDefault();
     const body = $("t").value.trim(), file = $("file").files[0], send = e.target.querySelector("button"); if ((!body && !file) || send.disabled) return;
+    const problem=social.validate(file);if(problem)return note(problem);
+    const tag=social.prefix();
     send.disabled = true;
     let media = null;
     if (file) {
       note("Uploading…");
       try { media = await upload(file); } catch (err) { send.disabled = false; return note(err.message); }
     }
-    const { error } = await db.from("posts").insert({ body, media });
+    const { error } = await db.from("posts").insert({ body:tag+body, media });
     if (error) { send.disabled = false; return note("Not posted: " + error.message); }
     homeScreen();
   };
@@ -360,16 +804,20 @@ async function upload(file, bucket = "media") {
   return path;
 }
 async function loadFeed() {
+  const ticket=social.ticket();
   const [posts, friends] = await Promise.all([
-    db.from("posts").select("id, author, body, media, created_at, profiles!posts_author_fkey(username), likes(user_id), comments(id, author, body, profiles!comments_author_fkey(username))").order("id", { ascending: false }).limit(30),
+    social.query(db.from("posts").select("id, author, body, media, created_at, profiles!posts_author_fkey(username,bio,avatar), likes(user_id), comments(id, author, body, profiles!comments_author_fkey(username))")),
     db.from("friendships").select("*, a:profiles!friendships_requester_fkey(username), b:profiles!friendships_addressee_fkey(username)")
   ]);
-  if (screen !== "home") return;
+  if (screen !== "home"||!social.current(ticket)) return;
+  if(posts.error && /bio|avatar/i.test(posts.error.message)){const retry=await social.query(db.from("posts").select("id,author,body,media,created_at,profiles!posts_author_fkey(username),likes(user_id),comments(id,author,body,profiles!comments_author_fkey(username))"));if(!social.current(ticket)||screen!=="home")return;Object.assign(posts,retry)}
   if (posts.error) return note(posts.error.message);
+  posts.data=social.visible(posts.data);
   const paths = posts.data.map((x) => x.media).filter(Boolean);
   const signed = paths.length ? (await db.storage.from("media").createSignedUrls(paths, 3600)).data || [] : [];
-  if (screen !== "home") return;
+  if (screen !== "home"||!social.current(ticket)) return;
   const list = $("list"); list.textContent = "";
+  social.decorate(list,posts.data);
   const strip = el("div", "strip");
   for (const f of friends.data || []) {
     if (!f.accepted) continue;
@@ -377,8 +825,8 @@ async function loadFeed() {
     const b = el("button", ""); b.append(el("span", "av", name[0].toUpperCase()), el("span", "", name));
     b.onclick = () => chatScreen(id, name); strip.append(b);
   }
-  if (strip.children.length) list.append(strip);
-  if (!posts.data.length) list.append(el("p", "dim", "No posts yet. Write the first one."));
+  const rail=list.querySelector(".sc-scenes");if(rail)rail.append(...strip.children);
+  if (!posts.data.length) list.append(el("p", "dim", "No posts here yet."));
   for (const post of posts.data) {
     const name = post.profiles.username, card = el("article", "post"), main = el("div", "");
     let liked = post.likes.some((l) => l.user_id === me), count = post.likes.length;
@@ -388,7 +836,7 @@ async function loadFeed() {
       like.disabled = true;
       const row = { post_id: post.id, user_id: me };
       const { error } = liked ? await db.from("likes").delete().match(row) : await db.from("likes").insert(row);
-      if (error) note(error.message); else { liked = !liked; count += liked ? 1 : -1; paint(); }
+      if (error) note(error.message); else { liked = !liked; count += liked ? 1 : -1;card.dataset.votes=count; paint(); }
       like.disabled = false;
     };
     paint();
@@ -417,7 +865,7 @@ async function loadFeed() {
     }
     main.append(el("b", "", name), el("span", "dim2", "  " + new Date(post.created_at).toLocaleDateString()), el("p", "", post.body), pic, like, talk, box);
     if (post.author === me) { const d = el("button", "like", "Delete"); d.onclick = () => remove("posts", post.id, card); like.parentNode.insertBefore(d, box); }
-    card.append(el("span", "av", name[0].toUpperCase()), main); list.append(card);
+    card.append(el("span", "av", name[0].toUpperCase()), main);social.enhance(post,card,main,box); list.append(card);
   }
 }
 // An invite link carries the sender's username; keep it until after sign-up.
@@ -437,7 +885,7 @@ function meScreen() {
   let mine = null;
   db.from("profiles").select("username").eq("id", me).single().then(({ data }) => { mine = data; });
   $("invite").onclick = () => invite(mine);
-  profileBox();
+  social.creator();profileBox();
 }
 let rival = null;
 async function gamesScreen() {
@@ -746,7 +1194,7 @@ async function loadGroup() {
   if (error) return note(error.message);
   data.reverse().forEach((m) => addMessage({ ...m, body: m.sender === me ? m.body : m.profiles.username + ": " + m.body }));
 }
-function refresh() { if (screen === "group") return loadGroup(); if (screen === "game") return loadGame(); if (screen === "chat") loadMessages(); else if (screen === "chats") loadFriends(); else if (screen === "home" && !$("t").value && !$("file").files[0] && ![...app.querySelectorAll("video")].some((v) => !v.paused)) loadFeed(); }
+function refresh() { if (screen === "group") return loadGroup(); if (screen === "game") return loadGame(); if (screen === "chat") loadMessages(); else if (screen === "chats") loadFriends(); else if (screen === "home" && !$("sc-modal") && !app.querySelector(".comments:not([hidden])") && !$("t").value && !$("file").files[0] && ![...app.querySelectorAll("video")].some((v) => !v.paused)) loadFeed(); }
 
 function listen() {
   db.channel("live")
@@ -754,12 +1202,13 @@ function listen() {
     .on("postgres_changes", { event: "DELETE", schema: "public", table: "messages" }, reload)
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, ({ new: m }) => {
       // My own messages are already on screen.
+      if (m.recipient===me && !(screen==="chat"&&m.sender===chat))social.notify("New direct message");
       if (screen === "chat" && m.sender === chat && m.recipient === me) addMessage(m);
       else if (m.recipient === me) { if (screen === "chats") loadFriends(); else app.querySelector("[data-tab=chats]")?.classList.add("new"); }
     })
-    .on("postgres_changes", { event: "*", schema: "public", table: "friendships" }, () => { if (screen === "chats") loadFriends(); })
+    .on("postgres_changes", { event: "*", schema: "public", table: "friendships" }, ({new:f}) => { if(f?.addressee===me&&!f.accepted)social.notify("New friend request"); if (screen === "chats") loadFriends(); })
     .on("postgres_changes", { event: "*", schema: "public", table: "games" }, () => { if (screen === "game") loadGame(); })
-    .on("postgres_changes", { event: "INSERT", schema: "public", table: "group_messages" }, () => { if (screen === "group") loadGroup(); })
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "group_messages" }, ({new:m}) => { if(m.sender!==me && !(screen==="group"&&room===m.group_id))social.notify("New group message"); if (screen === "group") loadGroup(); })
     .subscribe((s) => { if (s === "SUBSCRIBED") refresh(); });
 }
 
@@ -771,7 +1220,7 @@ if (!window.supabase || SUPABASE_URL.startsWith("PASTE")) {
   db.auth.onAuthStateChange((event, session) => setTimeout(() => {
     const id = session ? session.user.id : null;
     if (event === "PASSWORD_RECOVERY") { me = id; return newPasswordScreen(); }
-    if (!id) { me = null; chat = null; db.removeAllChannels(); return authScreen(); }
+    if (!id) { social.signout(); me = null; chat = null; db.removeAllChannels(); return authScreen(); }
     if (id !== me) { me = id; listen(); start(); }
   }, 0));
   document.addEventListener("visibilitychange", () => { if (!document.hidden && me) refresh(); });

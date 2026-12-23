@@ -1,1 +1,15 @@
-{"name":"DomChat","short_name":"DomChat","start_url":"./","display":"standalone","background_color":"#161a22","theme_color":"#161a22","icons":[{"src":"icon.png","sizes":"512x512","type":"image/png"}]}
+{
+  "name":"DomChat",
+  "short_name":"DomChat",
+  "description":"Share stories, play daily games and chat with your squad.",
+  "start_url":"./",
+  "scope":"./",
+  "display":"standalone",
+  "background_color":"#161a22",
+  "theme_color":"#161a22",
+  "icons":[{"src":"icon.png","sizes":"512x512","type":"image/png"}],
+  "shortcuts":[
+    {"name":"Dom Battles","url":"./?go=games"},
+    {"name":"Chats","url":"./?go=chats"}
+  ]
+}
